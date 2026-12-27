@@ -2,7 +2,7 @@
   "use strict";
   var el = Dock.el;
   var $ = function (id) { return document.getElementById(id); };
-  var ACTIVITIES = ["拆柜中", "出货中", "卸货中", "其他"];
+  var ACTIVITIES = ["拆柜中", "出货中", "卸货中", "已装车", "空柜", "其他"];
 
   var state = null;
   var connected = false;
@@ -142,6 +142,7 @@
     $("sheet-error").textContent = "";
     $("save").disabled = false;
     drawSheet();
+    $("toast").hidden = true; // 别挡住保存按钮
     $("scrim").hidden = false;
     $("cancel").focus();
   }
@@ -220,7 +221,7 @@
     var id = draft.dock.id;
     var activity = draft.activity === "其他" ? $("custom").value.trim() : draft.activity;
     if (draft.status === "yellow" && !activity) {
-      $("sheet-error").textContent = draft.activity ? "请写明正在做什么" : "请选择正在做什么";
+      $("sheet-error").textContent = draft.activity ? "请写明具体状态" : "请选择具体状态";
       return;
     }
     var body = {

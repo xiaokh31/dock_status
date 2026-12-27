@@ -63,7 +63,7 @@ header a, header .link { padding: 14px 0 14px 18px; }
 .choices [data-status="yellow"][aria-pressed="true"] { background: var(--yellow); }
 .choices [data-status="green"][aria-pressed="true"] { background: var(--green); color: #fff; }
 .field-label { display: block; margin: 18px 0 8px; }
-.chips { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 8px; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 8px; }
 .chips button { height: 48px; border: 1px solid #7c8791; border-radius: 6px; }
 .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
 #custom { margin-top: 8px; }

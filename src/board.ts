@@ -14,7 +14,7 @@ export type Status = (typeof STATUSES)[number];
 
 export interface DockInput {
   status: Status;
-  /** 黄灯时必填：正在做什么 */
+  /** 黄灯时必填：具体状态，例如拆柜中、空柜 */
   activity?: string;
   container?: string;
   /** 当前状态的开始时间（毫秒）。不传就用现在，或保持原来的时间 */
@@ -120,7 +120,7 @@ export class DockBoard extends DurableObject<Env> {
 
     const now = Date.now();
     const activity = input.status === "yellow" ? clean(input.activity, 6) : "";
-    if (input.status === "yellow" && !activity) return reject(400, "请选择正在做什么");
+    if (input.status === "yellow" && !activity) return reject(400, "请选择具体状态");
     const container = input.status === "green" ? "" : clean(input.container, 20).toUpperCase();
 
     // 补填或改正柜号不算换状态，计时继续；状态或作业内容变了才重新计时
