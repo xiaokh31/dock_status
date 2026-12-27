@@ -7,16 +7,14 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": true
   },
   "durable_objects": {
     "bindings": [{ "name": "DOCK_BOARD", "class_name": "DockBoard" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DockBoard"] }],
   "version_metadata": { "binding": "VERSION" },
-  "vars": {
-    // 满柜未动超过这么多小时，看板会加“超时”提醒
-    "OVERDUE_HOURS": "24"
-  },
+  // 超时小时数 OVERDUE_HOURS 在 Cloudflare 后台设置，重新部署时保留后台的值
+  "keep_vars": true,
   "observability": { "enabled": true }
 }

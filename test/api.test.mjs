@@ -72,6 +72,19 @@ test("密码正确后可以更新，别的网站不能冒用", async () => {
   assert.equal(evil.status, 403);
 });
 
+test("不保存 Cookie 的浏览器，可以用令牌保持登录", async () => {
+  const { token } = await (await post("/api/login", { password: "test-pass" }, { Cookie: "" })).json();
+  const session = (value) => fetch(`${BASE}/api/session`, { headers: { Authorization: `Bearer ${value}` } });
+  assert.equal((await session(token)).status, 200);
+  assert.equal((await session(token.slice(0, -1) + (token.endsWith("0") ? "1" : "0"))).status, 401);
+});
+
+test("页面由 Worker 返回，安全头仍然生效", async () => {
+  const res = await fetch(`${BASE}/update`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-security-policy"), /default-src 'self'/);
+});
+
 test("更新后，看板马上收到推送", async () => {
   const ws = new WebSocket(`ws://localhost:${PORT}/api/ws`);
   const messages = [];

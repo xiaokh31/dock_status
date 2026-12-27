@@ -13,15 +13,31 @@
 
   // ---- 请求 ----
 
+  // 登录令牌除了 Cookie，也在本机存一份：有些应用的内置浏览器刷新后会丢掉 Cookie
+  var TOKEN = "dock_token";
+  var token = "";
+  try { token = localStorage.getItem(TOKEN) || ""; } catch (e) { /* 浏览器不允许存储 */ }
+
+  function setToken(value) {
+    token = value;
+    try {
+      if (value) localStorage.setItem(TOKEN, value);
+      else localStorage.removeItem(TOKEN);
+    } catch (e) { /* 浏览器不允许存储，这次打开期间仍然有效 */ }
+  }
+
   function api(path, body) {
-    return fetch(path, body === undefined ? {} : {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }).then(function (res) {
+    var options = { headers: {}, credentials: "same-origin" };
+    if (token) options.headers.Authorization = "Bearer " + token;
+    if (body !== undefined) {
+      options.method = "POST";
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(body);
+    }
+    return fetch(path, options).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (res.ok) return data;
-        if (res.status === 401 && path !== "/api/login") showLogin();
+        if (res.status === 401 && path !== "/api/login") { setToken(""); showLogin(); }
         var error = new Error(data.error || "没有成功，请再试一次");
         error.status = res.status;
         throw error;
@@ -61,11 +77,11 @@
     var button = $("login").querySelector("button");
     button.disabled = true;
     api("/api/login", { password: $("password").value })
-      .then(showApp, function (error) { $("login-error").textContent = error.message; })
+      .then(function (data) { setToken(data.token); showApp(); }, function (error) { $("login-error").textContent = error.message; })
       .then(function () { button.disabled = false; });
   });
   $("logout").addEventListener("click", function () {
-    api("/api/logout", {}).then(function () { showLogin(); }, function (error) { toast(error.message); });
+    api("/api/logout", {}).then(function () { setToken(""); showLogin(); }, function (error) { toast(error.message); });
   });
 
   // ---- Dock 列表 ----

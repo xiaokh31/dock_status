@@ -1,4 +1,4 @@
-import { clearCookie, createSession, hasSession, passwordMatches } from "./auth";
+import { clearCookie, createToken, hasSession, passwordMatches, sessionCookie } from "./auth";
 import { DockBoard, type DockInput } from "./board";
 
 export { DockBoard };
@@ -7,12 +7,14 @@ export interface Env {
   ASSETS: Fetcher;
   DOCK_BOARD: DurableObjectNamespace<DockBoard>;
   VERSION: WorkerVersionMetadata;
-  OVERDUE_HOURS: string;
+  /** 可选，在 Cloudflare 后台设置，不设就是 24 小时 */
+  OVERDUE_HOURS?: string;
   /** 操作页共用密码，在 Cloudflare 后台以 Secret 形式设置 */
   ADMIN_PASSWORD?: string;
 }
 
 const MAX_BODY = 4096;
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -35,6 +37,14 @@ export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // 手机里直接输入域名时，常常是用 http 打开的。http 下浏览器不会保存 Secure Cookie，密码也不加密
+    if (url.protocol === "http:" && !LOCAL_HOSTS.has(url.hostname)) {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 308);
+    }
+    if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+
     // 所有请求都进同一个对象，这样多人同时更新也只有一份数据
     const board = env.DOCK_BOARD.get(env.DOCK_BOARD.idFromName("main"));
 
@@ -65,7 +75,8 @@ export default {
       if (!(await board.allowLogin(ip))) return fail(429, "输错次数太多，请 10 分钟后再试");
       if (!(await passwordMatches(password, env.ADMIN_PASSWORD))) return fail(401, "密码不对");
       await board.clearLoginFailures(ip);
-      return json({ ok: true }, 200, { "Set-Cookie": await createSession(env.ADMIN_PASSWORD) });
+      const token = await createToken(env.ADMIN_PASSWORD);
+      return json({ ok: true, token }, 200, { "Set-Cookie": sessionCookie(token) });
     }
     if (path === "/api/logout" && request.method === "POST") {
       return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
