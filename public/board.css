@@ -22,8 +22,9 @@ h1 { margin: 0; font-size: calc(var(--u) * 3.6); font-weight: 600; }
 .count i { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); margin-right: calc(var(--u) * 1); }
 .count b { font: 700 calc(var(--u) * 4.4)/1 var(--num); margin-left: calc(var(--u) * 1); }
 h1 .en, .count .en { font-size: 0.92em; }
-.count .en, .time .en, .box.none .en { margin-left: 0.4em; }
-.time .en, .box.none .en { font-size: 1.1em; }
+.count .en, .time .en + .en, .time span + .en, .box.none .en { margin-left: 0.4em; }
+.time .en { font-size: 1.25em; }
+.box.none .en { font-size: 1.1em; }
 .clock { font: 600 calc(var(--u) * 4.4)/1 var(--num); font-variant-numeric: tabular-nums; }
 
 .offline {
@@ -70,15 +71,15 @@ main {
 }
 .box.none { font-family: var(--text); font-size: calc(var(--u) * 3); font-weight: 400; }
 .time { display: flex; align-items: center; margin-top: calc(var(--u) * 0.6); font-size: calc(var(--u) * 3.5); white-space: nowrap; }
-/* 超时：整行反白，中英文都放得下 */
+/* 超时：整行反白 */
 .time.late {
   margin-left: calc(var(--u) * -0.8);
   margin-right: calc(var(--u) * -0.8);
   padding: 0 calc(var(--u) * 0.8);
   background: #fff;
   color: var(--red);
-  font-size: calc(var(--u) * 3.1);
-  line-height: 1.5;
+  font-size: calc(var(--u) * 3.5);
+  line-height: 1.35;
   font-weight: 700;
 }
 

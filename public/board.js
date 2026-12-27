@@ -25,11 +25,11 @@
     }
     var elapsed = now() - dock.since;
     var late = dock.status === "red" && elapsed >= state.overdueHours * 3600000;
-    node.appendChild(Dock.both(
-      el("div", late ? "time late" : "time"),
-      (late ? "超时 " : "") + Dock.duration(elapsed),
-      (late ? "Late " : "") + Dock.durationEn(elapsed)
-    ));
+    // 计时只用英文，"超时"两个字仍然双语
+    var time = el("div", late ? "time late" : "time");
+    if (late) Dock.both(time, "超时", "Late");
+    time.appendChild(el("span", "en", Dock.durationEn(elapsed)));
+    node.appendChild(time);
     return node;
   }
 

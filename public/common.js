@@ -24,7 +24,6 @@
     if (minutes < 60) return minutes + "分钟";
     var hours = Math.floor(minutes / 60);
     if (hours < 24) return hours + "小时" + (minutes % 60 ? (minutes % 60) + "分" : "");
-    if (hours >= 240) return Math.floor(hours / 24) + "天";
     return Math.floor(hours / 24) + "天" + (hours % 24 ? (hours % 24) + "小时" : "");
   }
 
@@ -65,7 +64,6 @@
     if (minutes < 60) return minutes + "m";
     var hours = Math.floor(minutes / 60);
     if (hours < 24) return hours + "h" + (minutes % 60 ? " " + (minutes % 60) + "m" : "");
-    if (hours >= 240) return Math.floor(hours / 24) + "d";
     return Math.floor(hours / 24) + "d" + (hours % 24 ? " " + (hours % 24) + "h" : "");
   }
 
