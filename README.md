@@ -25,6 +25,8 @@
 
 代码推送到 GitHub 后会自动重新部署，数据不会丢，电视上的看板也会自己刷新。
 
+如果推送后没有更新，到 **Settings** 的 **Build** 里看看：GitHub 是否还连着，API token 是否可用。
+
 ## 常改的地方
 
 - 超时小时数：Cloudflare 后台 **Variables and Secrets** 里的 `OVERDUE_HOURS`，单位是小时，不设就是 24
