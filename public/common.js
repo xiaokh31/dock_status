@@ -24,7 +24,49 @@
     if (minutes < 60) return minutes + "分钟";
     var hours = Math.floor(minutes / 60);
     if (hours < 24) return hours + "小时" + (minutes % 60 ? (minutes % 60) + "分" : "");
+    if (hours >= 240) return Math.floor(hours / 24) + "天";
     return Math.floor(hours / 24) + "天" + (hours % 24 ? (hours % 24) + "小时" : "");
+  }
+
+  // 自己填的内容没有英文，返回空
+  var ENGLISH = {
+    "满柜未动": "Full, waiting",
+    "空闲": "Available",
+    "拆柜中": "Devanning",
+    "出货中": "Shipping",
+    "卸货中": "Unloading",
+    "已装车": "Loaded",
+    "空柜": "Empty container"
+  };
+
+  // 中文后面跟一段英文
+  function both(node, chinese, english) {
+    var latin = /^[\x20-\x7e]+$/.test(chinese);
+    node.appendChild(el("span", latin ? "en" : "", chinese));
+    if (english) {
+      var en = el("span", "en", english);
+      en.lang = "en";
+      node.appendChild(en);
+    }
+    return node;
+  }
+
+  function stateClass(text) {
+    return ENGLISH[text] || text.length <= 4 ? "state" : "state long";
+  }
+
+  function labelEn(dock) {
+    return ENGLISH[label(dock)] || "";
+  }
+
+  function durationEn(ms) {
+    var minutes = Math.max(0, Math.floor(ms / 60000));
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return minutes + "m";
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + "h" + (minutes % 60 ? " " + (minutes % 60) + "m" : "");
+    if (hours >= 240) return Math.floor(hours / 24) + "d";
+    return Math.floor(hours / 24) + "d" + (hours % 24 ? " " + (hours % 24) + "h" : "");
   }
 
   // 保持和服务器的实时连接，断开后自动重连
@@ -91,5 +133,5 @@
     open();
   }
 
-  window.Dock = { el: el, label: label, duration: duration, connect: connect };
+  window.Dock = { el: el, both: both, stateClass: stateClass, label: label, labelEn: labelEn, duration: duration, durationEn: durationEn, connect: connect };
 })();

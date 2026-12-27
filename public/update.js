@@ -2,6 +2,12 @@
   "use strict";
   var el = Dock.el;
   var $ = function (id) { return document.getElementById(id); };
+  // 按钮里有中英文两段文字，点到哪一段都算点按钮
+  function picked(event, attribute) {
+    var button = event.target.closest("[" + attribute + "]");
+    return button && button.getAttribute(attribute);
+  }
+
   var ACTIVITIES = ["拆柜中", "出货中", "卸货中", "已装车", "空柜", "其他"];
 
   var state = null;
@@ -38,12 +44,12 @@
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (res.ok) return data;
         if (res.status === 401 && path !== "/api/login") { setToken(""); showLogin(); }
-        var error = new Error(data.error || "没有成功，请再试一次");
+        var error = new Error(data.error || "没有成功，请再试一次 Something went wrong, please try again");
         error.status = res.status;
         throw error;
       });
     }, function () {
-      throw new Error("网络不通，还没有保存，请再试一次");
+      throw new Error("网络不通，没有成功，请再试一次 No connection, please try again");
     });
   }
 
@@ -99,12 +105,14 @@
       node.setAttribute("data-dock", dock.id);
       var top = el("span", "top");
       top.appendChild(el("span", "no", String(dock.id)));
-      top.appendChild(el("span", Dock.label(dock).length > 4 ? "state long" : "state", Dock.label(dock)));
+      top.appendChild(Dock.both(el("span", Dock.stateClass(Dock.label(dock))), Dock.label(dock), Dock.labelEn(dock)));
       node.appendChild(top);
       if (dock.status !== "green") {
-        node.appendChild(el("span", dock.container ? "box" : "box none", dock.container || "柜号未填"));
+        node.appendChild(dock.container
+          ? el("span", "box", dock.container)
+          : Dock.both(el("span", "box none"), "柜号未填", "No number"));
       }
-      node.appendChild(el("span", "time", Dock.duration(now() - dock.since)));
+      node.appendChild(Dock.both(el("span", "time"), Dock.duration(now() - dock.since), Dock.durationEn(now() - dock.since)));
       list.appendChild(node);
       if (String(dock.id) === focused) node.focus();
     });
@@ -135,7 +143,7 @@
       activity: dock.status !== "yellow" ? "" : preset ? dock.activity : "其他",
       sinceEdited: false
     };
-    $("sheet-title").textContent = id + " 号 Dock";
+    $("sheet-title").textContent = "Dock " + id;
     $("container").value = dock.container;
     $("custom").value = dock.status === "yellow" && !preset ? dock.activity : "";
     $("since-field").open = false;
@@ -175,21 +183,21 @@
   }
 
   ACTIVITIES.forEach(function (name) {
-    var button = el("button", "", name);
+    var button = Dock.both(el("button"), name, name === "其他" ? "Other" : Dock.labelEn({ status: "yellow", activity: name }));
     button.type = "button";
     button.setAttribute("data-activity", name);
     $("activities").appendChild(button);
   });
 
   $("statuses").addEventListener("click", function (event) {
-    var status = event.target.getAttribute("data-status");
+    var status = picked(event, "data-status");
     if (!status) return;
     draft.status = status;
     $("sheet-error").textContent = "";
     drawSheet();
   });
   $("activities").addEventListener("click", function (event) {
-    var activity = event.target.getAttribute("data-activity");
+    var activity = picked(event, "data-activity");
     if (!activity) return;
     draft.activity = activity;
     $("sheet-error").textContent = "";
@@ -221,7 +229,7 @@
     var id = draft.dock.id;
     var activity = draft.activity === "其他" ? $("custom").value.trim() : draft.activity;
     if (draft.status === "yellow" && !activity) {
-      $("sheet-error").textContent = draft.activity ? "请写明具体状态" : "请选择具体状态";
+      $("sheet-error").textContent = draft.activity ? "请写明具体状态 Please describe the status" : "请选择具体状态 Please choose a detail";
       return;
     }
     var body = {
@@ -236,7 +244,7 @@
       closeSheet();
       if (result.dock.version === body.version) return; // 没有改动
       apply(result.dock);
-      toast(id + " 号已改为" + Dock.label(result.dock), { id: id, version: result.dock.version });
+      toast(id + " 号已更新 Dock " + id + " updated: " + name(result.dock), { id: id, version: result.dock.version });
     }, function (error) {
       if (!draft) return;
       $("save").disabled = false;
@@ -254,6 +262,10 @@
       }
     });
   });
+
+  function name(dock) {
+    return Dock.label(dock) + " " + Dock.labelEn(dock);
+  }
 
   function apply(dock) {
     state.docks = state.docks.map(function (item) {
@@ -279,7 +291,7 @@
     undoTarget = null;
     api("/api/docks/" + target.id + "/undo", { version: target.version }).then(function (result) {
       apply(result.dock);
-      toast(target.id + " 号已恢复为" + Dock.label(result.dock));
+      toast(target.id + " 号已恢复 Dock " + target.id + " restored: " + name(result.dock));
     }, function (error) { toast(error.message); });
   });
 
@@ -288,7 +300,7 @@
   function time(ms) {
     var d = new Date(ms);
     var two = function (n) { return ("0" + n).slice(-2); };
-    return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + two(d.getHours()) + ":" + two(d.getMinutes());
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + two(d.getHours()) + ":" + two(d.getMinutes());
   }
 
   function renderHistory() {
@@ -299,27 +311,27 @@
     rows.forEach(function (row) {
       var item = el("li");
       item.appendChild(el("div", "tag is-" + row.status, String(row.dock)));
-      var what = el("div", "what", Dock.label(row));
-      if (row.container) what.appendChild(el("span", "", row.container));
+      var what = Dock.both(el("div", "what"), Dock.label(row), Dock.labelEn(row));
+      if (row.container) what.appendChild(el("div", "num", row.container));
       item.appendChild(what);
-      item.appendChild(el("div", "long", Dock.duration(row.ended - row.since)));
-      item.appendChild(el("div", "when", time(row.since) + " 到 " + time(row.ended)));
+      item.appendChild(Dock.both(el("div", "long"), Dock.duration(row.ended - row.since), Dock.durationEn(row.ended - row.since)));
+      item.appendChild(el("div", "when", time(row.since) + " – " + time(row.ended)));
       list.appendChild(item);
     });
     $("history-empty").hidden = rows.length > 0;
-    $("history-empty").textContent = "最近一周还没有记录。红灯或黄灯结束后会出现在这里。";
+    $("history-empty").textContent = "最近一周还没有记录。红灯或黄灯结束后会出现在这里。 No records in the last 7 days. Red and yellow statuses appear here once they end.";
   }
 
   $("filter").addEventListener("change", renderHistory);
   document.querySelector("nav").addEventListener("click", function (event) {
-    var tab = event.target.getAttribute("data-tab");
+    var tab = picked(event, "data-tab");
     if (!tab) return;
     press(document.querySelector("nav"), "data-tab", tab);
     $("docks").hidden = tab !== "docks";
     $("history").hidden = tab !== "history";
     if (tab !== "history") return;
     if (state && $("filter").options.length === 1) {
-      state.docks.forEach(function (dock) { $("filter").add(new Option(dock.id + " 号", dock.id)); });
+      state.docks.forEach(function (dock) { $("filter").add(new Option(dock.id, dock.id)); });
     }
     api("/api/history").then(function (data) {
       history = data.history;

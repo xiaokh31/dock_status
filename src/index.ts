@@ -51,7 +51,7 @@ export default {
     // ---- 看板：公开只读 ----
     if (path === "/api/ws") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-        return fail(426, "需要 WebSocket 连接");
+        return fail(426, "需要 WebSocket 连接 WebSocket required");
       }
       return board.fetch(request);
     }
@@ -62,18 +62,18 @@ export default {
     // ---- 以下全部用于操作页 ----
     if (request.method !== "GET") {
       const origin = request.headers.get("Origin");
-      if (origin && origin !== url.origin) return fail(403, "请求来源不正确");
+      if (origin && origin !== url.origin) return fail(403, "请求来源不正确 Invalid request origin");
     }
     if (!env.ADMIN_PASSWORD) {
-      return fail(503, "还没有设置操作密码，请在 Cloudflare 后台添加 ADMIN_PASSWORD");
+      return fail(503, "还没有设置操作密码，请在 Cloudflare 后台添加 ADMIN_PASSWORD. Password not set up yet");
     }
 
     if (path === "/api/login" && request.method === "POST") {
       const body = await readJson(request);
       const password = typeof body?.password === "string" ? body.password : "";
       const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-      if (!(await board.allowLogin(ip))) return fail(429, "输错次数太多，请 10 分钟后再试");
-      if (!(await passwordMatches(password, env.ADMIN_PASSWORD))) return fail(401, "密码不对");
+      if (!(await board.allowLogin(ip))) return fail(429, "输错次数太多，请 10 分钟后再试 Too many attempts, try again in 10 minutes");
+      if (!(await passwordMatches(password, env.ADMIN_PASSWORD))) return fail(401, "密码不对 Wrong password");
       await board.clearLoginFailures(ip);
       const token = await createToken(env.ADMIN_PASSWORD);
       return json({ ok: true, token }, 200, { "Set-Cookie": sessionCookie(token) });
@@ -82,7 +82,7 @@ export default {
       return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
     }
 
-    if (!(await hasSession(request, env.ADMIN_PASSWORD))) return fail(401, "请先输入密码");
+    if (!(await hasSession(request, env.ADMIN_PASSWORD))) return fail(401, "请先输入密码 Please sign in");
 
     if (path === "/api/session" && request.method === "GET") return json({ ok: true });
     if (path === "/api/history" && request.method === "GET") {
@@ -92,13 +92,13 @@ export default {
     const match = path.match(/^\/api\/docks\/(\d{1,3})(\/undo)?$/);
     if (match && request.method === "POST") {
       const body = await readJson(request);
-      if (!body) return fail(400, "提交的内容格式不对");
+      if (!body) return fail(400, "提交的内容格式不对 Invalid request");
       const dock = Number(match[1]);
       const result = match[2]
         ? await board.undo(dock, body.version)
         : await board.updateDock(dock, body as unknown as DockInput);
       return result.ok ? json(result) : fail(result.status, result.error);
     }
-    return fail(404, "没有这个接口");
+    return fail(404, "没有这个接口 Not found");
   },
 } satisfies ExportedHandler<Env>;

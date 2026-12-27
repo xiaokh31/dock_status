@@ -145,6 +145,13 @@ test("不合理的内容会被拒绝", async () => {
   assert.equal((await post("/api/docks/35", { status: "red", version: 1 })).status, 404);
 });
 
+test("自己填的内容最多 6 个汉字或 12 个字母", async () => {
+  await update(28, { status: "yellow", activity: "一二三四五六七八" });
+  assert.equal((await dock(28)).activity, "一二三四五六");
+  await update(28, { status: "yellow", activity: "Inspecting now" });
+  assert.equal((await dock(28)).activity, "Inspecting n");
+});
+
 test("反复输错密码会被暂时锁住", async () => {
   let last;
   for (let i = 0; i < 11; i++) last = await post("/api/login", { password: "guess" });

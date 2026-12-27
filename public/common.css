@@ -22,6 +22,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--text); }
 button, input { font: inherit; color: inherit; }
+/* 英文用窄体，和中文放在一起也不挤 */
+.en { font-family: var(--num); font-weight: 600; }
 [hidden] { display: none !important; }
 .is-red { background: var(--red); color: #fff; }
 .is-yellow { background: var(--yellow); color: #1d1600; }

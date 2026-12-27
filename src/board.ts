@@ -114,13 +114,13 @@ export class DockBoard extends DurableObject<Env> {
 
   updateDock(id: number, input: DockInput): Result {
     const row = this.row(id);
-    if (!row) return reject(404, "没有这个 Dock");
-    if (!STATUSES.includes(input.status)) return reject(400, "请选择状态");
-    if (input.version !== row.version) return reject(409, `${id} 号刚被别人更新过，请看一下最新状态再改`);
+    if (!row) return reject(404, "没有这个 Dock. Dock not found");
+    if (!STATUSES.includes(input.status)) return reject(400, "请选择状态 Please choose a status");
+    if (input.version !== row.version) return reject(409, `${id} 号刚被别人更新过，请看一下最新状态再改 Dock ${id} was just updated by someone else, please check it first`);
 
     const now = Date.now();
-    const activity = input.status === "yellow" ? clean(input.activity, 6) : "";
-    if (input.status === "yellow" && !activity) return reject(400, "请选择具体状态");
+    const activity = input.status === "yellow" ? cleanLabel(input.activity) : "";
+    if (input.status === "yellow" && !activity) return reject(400, "请选择具体状态 Please choose a detail");
     const container = input.status === "green" ? "" : clean(input.container, 20).toUpperCase();
 
     // 补填或改正柜号不算换状态，计时继续；状态或作业内容变了才重新计时
@@ -130,11 +130,11 @@ export class DockBoard extends DurableObject<Env> {
     if (input.since !== undefined) {
       const value = Number(input.since);
       if (!Number.isFinite(value) || value > now + 60_000 || value < now - MAX_BACKDATE_MS) {
-        return reject(400, "开始时间不对，不能晚于现在，也不能早于 60 天前");
+        return reject(400, "开始时间不对，不能晚于现在，也不能早于 60 天前 Start time must be within the last 60 days");
       }
       since = Math.min(Math.round(value), now);
       if (changed && row.status !== "green" && since < row.since) {
-        return reject(400, "开始时间不能早于上一个状态的开始时间");
+        return reject(400, "开始时间不能早于上一个状态的开始时间 Start time is before the previous status began");
       }
     }
     if (!changed && container === row.container && since === row.since) {
@@ -166,8 +166,8 @@ export class DockBoard extends DurableObject<Env> {
   /** 撤销这个 Dock 的最近一次修改，计时和历史记录也一起还原 */
   undo(id: number, version: unknown): Result {
     const row = this.row(id);
-    if (!row) return reject(404, "没有这个 Dock");
-    if (version !== row.version || !row.undo) return reject(409, `${id} 号已经有新的更新，不能撤销`);
+    if (!row) return reject(404, "没有这个 Dock. Dock not found");
+    if (version !== row.version || !row.undo) return reject(409, `${id} 号已经有新的更新，不能撤销 Dock ${id} has changed since, cannot undo`);
 
     const previous = JSON.parse(row.undo) as Snapshot & { historyId: number | null };
     if (previous.historyId !== null) this.sql.exec("DELETE FROM history WHERE id = ?", previous.historyId);
@@ -250,6 +250,18 @@ export class DockBoard extends DurableObject<Env> {
 
 function clean(value: unknown, max: number): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+/** 看板上的位置有限：最多 6 个汉字或 12 个字母 */
+function cleanLabel(value: unknown): string {
+  let width = 0;
+  let label = "";
+  for (const char of clean(value, 12)) {
+    width += char.charCodeAt(0) < 0x7f ? 1 : 2;
+    if (width > 12) break;
+    label += char;
+  }
+  return label.trim();
 }
 
 const toSnapshot = ({ status, activity, container, since }: Row): Snapshot => ({

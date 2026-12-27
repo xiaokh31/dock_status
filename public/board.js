@@ -14,19 +14,22 @@
     var node = el("section", "dock is-" + dock.status);
     var top = el("div", "top");
     top.appendChild(el("div", "no", String(dock.id)));
-    top.appendChild(el("div", Dock.label(dock).length > 4 ? "state long" : "state", Dock.label(dock)));
+    var text = Dock.label(dock);
+    top.appendChild(Dock.both(el("div", Dock.stateClass(text)), text, Dock.labelEn(dock)));
     node.appendChild(top);
 
     if (dock.status !== "green") {
-      node.appendChild(el("div", dock.container ? "box" : "box none", dock.container || "柜号未填"));
+      node.appendChild(dock.container
+        ? el("div", "box", dock.container)
+        : Dock.both(el("div", "box none"), "柜号未填", "No container no."));
     }
     var elapsed = now() - dock.since;
-    var time = el("div", "time", Dock.duration(elapsed));
-    if (dock.status === "green") time.style.marginTop = "auto";
-    if (dock.status === "red" && elapsed >= state.overdueHours * 3600000) {
-      time.appendChild(el("span", "late", "超时"));
-    }
-    node.appendChild(time);
+    var late = dock.status === "red" && elapsed >= state.overdueHours * 3600000;
+    node.appendChild(Dock.both(
+      el("div", late ? "time late" : "time"),
+      (late ? "超时 " : "") + Dock.duration(elapsed),
+      (late ? "Late " : "") + Dock.durationEn(elapsed)
+    ));
     return node;
   }
 
@@ -42,10 +45,10 @@
     grid.appendChild(tiles);
 
     counts.textContent = "";
-    [["red", "未动"], ["yellow", "作业中"], ["green", "空闲"]].forEach(function (item) {
+    [["red", "未动", "Waiting"], ["yellow", "作业中", "In progress"], ["green", "空闲", "Available"]].forEach(function (item) {
       var node = el("div", "count");
       node.appendChild(el("i", "is-" + item[0]));
-      node.appendChild(document.createTextNode(item[1]));
+      Dock.both(node, item[1], item[2]);
       node.appendChild(el("b", "", String(total[item[0]])));
       counts.appendChild(node);
     });
