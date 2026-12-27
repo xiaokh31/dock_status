@@ -112,7 +112,7 @@
           ? el("span", "box", dock.container)
           : Dock.both(el("span", "box none"), "柜号未填", "No number"));
       }
-      node.appendChild(Dock.both(el("span", "time"), Dock.duration(now() - dock.since), Dock.durationEn(now() - dock.since)));
+      node.appendChild(el("span", "time en", Dock.duration(now() - dock.since)));
       list.appendChild(node);
       if (String(dock.id) === focused) node.focus();
     });
@@ -314,7 +314,7 @@
       var what = Dock.both(el("div", "what"), Dock.label(row), Dock.labelEn(row));
       if (row.container) what.appendChild(el("div", "num", row.container));
       item.appendChild(what);
-      item.appendChild(Dock.both(el("div", "long"), Dock.duration(row.ended - row.since), Dock.durationEn(row.ended - row.since)));
+      item.appendChild(el("div", "long en", row.ended - row.since < 60000 ? "<1m" : Dock.duration(row.ended - row.since)));
       item.appendChild(el("div", "when", time(row.since) + " – " + time(row.ended)));
       list.appendChild(item);
     });

@@ -28,7 +28,7 @@
     // 计时只用英文，"超时"两个字仍然双语
     var time = el("div", late ? "time late" : "time");
     if (late) Dock.both(time, "超时", "Late");
-    time.appendChild(el("span", "en", Dock.durationEn(elapsed)));
+    time.appendChild(el("span", "en", Dock.duration(elapsed)));
     node.appendChild(time);
     return node;
   }

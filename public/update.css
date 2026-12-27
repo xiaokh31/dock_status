@@ -44,11 +44,10 @@ header a, header .link { padding: 8px 0 8px 18px; text-align: left; line-height:
 .state { text-align: right; line-height: 1.2; }
 .state .en { display: block; font-size: 16px; }
 .state.long { font-size: 14px; }
-.time .en, .box.none .en, .long .en { margin-left: 6px; }
-.time .en, .box.none .en { font-size: 16px; }
+.box.none .en { margin-left: 6px; font-size: 16px; }
 .box { max-width: 100%; margin-top: auto; font: 600 22px/1.2 var(--num); letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .box.none { font: 400 15px/1.7 var(--text); }
-.time { font-size: 15px; margin-top: 2px; }
+.time { font-size: 18px; margin-top: 2px; }
 .is-green .time { margin-top: auto; }
 
 .scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: center; background: rgba(12, 16, 20, 0.6); }
@@ -97,5 +96,5 @@ summary { padding: 10px 0; cursor: pointer; }
 #history-list .what { font-weight: 600; overflow-wrap: anywhere; }
 #history-list .what .en { margin-left: 6px; }
 #history-list .what .num { font: 600 18px var(--num); }
-#history-list .long { font-weight: 600; }
+#history-list .long { font-size: 18px; }
 #history-list .when { grid-column: 2 / 4; color: #55606a; font-size: 14px; }

@@ -18,15 +18,6 @@
     return dock.activity;
   }
 
-  function duration(ms) {
-    var minutes = Math.max(0, Math.floor(ms / 60000));
-    if (minutes < 1) return "刚刚";
-    if (minutes < 60) return minutes + "分钟";
-    var hours = Math.floor(minutes / 60);
-    if (hours < 24) return hours + "小时" + (minutes % 60 ? (minutes % 60) + "分" : "");
-    return Math.floor(hours / 24) + "天" + (hours % 24 ? (hours % 24) + "小时" : "");
-  }
-
   // 自己填的内容没有英文，返回空
   var ENGLISH = {
     "满柜未动": "Full, waiting",
@@ -58,7 +49,8 @@
     return ENGLISH[label(dock)] || "";
   }
 
-  function durationEn(ms) {
+  // 计时只用英文
+  function duration(ms) {
     var minutes = Math.max(0, Math.floor(ms / 60000));
     if (minutes < 1) return "Just now";
     if (minutes < 60) return minutes + "m";
@@ -131,5 +123,5 @@
     open();
   }
 
-  window.Dock = { el: el, both: both, stateClass: stateClass, label: label, labelEn: labelEn, duration: duration, durationEn: durationEn, connect: connect };
+  window.Dock = { el: el, both: both, stateClass: stateClass, label: label, labelEn: labelEn, duration: duration, connect: connect };
 })();
