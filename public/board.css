@@ -1,0 +1,100 @@
+/* 一屏放下 12 个 Dock：横屏 4×3，竖屏 2×6。字号按格子大小走，电视和手机都不用调 */
+:root { --u: 1vh; }
+@media (max-aspect-ratio: 16/9) { :root { --u: 0.5625vw; } }
+
+html, body { height: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  color: #fff;
+  overflow: hidden;
+}
+header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2) calc(var(--u) * 0.8);
+}
+h1 { margin: 0; font-size: calc(var(--u) * 3.6); font-weight: 600; }
+.counts { display: flex; margin-left: auto; font-size: calc(var(--u) * 3.2); }
+.count { display: flex; align-items: center; margin-right: calc(var(--u) * 3.6); }
+.count i { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); margin-right: calc(var(--u) * 1); }
+.count b { font: 700 calc(var(--u) * 4.4)/1 var(--num); margin-left: calc(var(--u) * 1); }
+.clock { font: 600 calc(var(--u) * 4.4)/1 var(--num); font-variant-numeric: tabular-nums; }
+
+.offline {
+  flex: none;
+  margin: 0 calc(var(--u) * 2) calc(var(--u) * 0.6);
+  padding: calc(var(--u) * 1);
+  background: #fff;
+  color: #14181d;
+  font-size: calc(var(--u) * 3);
+  font-weight: 600;
+  text-align: center;
+}
+body.stale main { opacity: 0.45; }
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 1) calc(var(--u) * 2) calc(var(--u) * 2);
+}
+.dock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 2) calc(var(--u) * 1.6);
+}
+.top { display: flex; align-items: center; justify-content: space-between; }
+.no { font: 700 calc(var(--u) * 12)/0.95 var(--num); }
+.state { font-size: calc(var(--u) * 4.6); font-weight: 700; white-space: nowrap; }
+.state.long { font-size: calc(var(--u) * 3.6); }
+.box {
+  flex: none;
+  margin-top: auto;
+  font: 600 calc(var(--u) * 6)/1.1 var(--num);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.box.none { font-family: var(--text); font-size: calc(var(--u) * 3); font-weight: 400; }
+.time { display: flex; align-items: center; margin-top: calc(var(--u) * 0.6); font-size: calc(var(--u) * 3.5); white-space: nowrap; }
+.late {
+  margin-left: auto;
+  padding: calc(var(--u) * 0.3) calc(var(--u) * 1.2);
+  background: #fff;
+  color: var(--red);
+  font-weight: 700;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  :root { --u: 1.02vw; }
+  main { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); }
+  header { flex-wrap: wrap; }
+  .clock { margin-left: auto; }
+  .counts { order: 3; width: 100%; margin: calc(var(--u) * 1.6) 0 calc(var(--u) * 0.6); justify-content: space-between; }
+  .count { margin-right: 0; }
+  h1, .counts { font-size: calc(var(--u) * 4.4); }
+  .state { font-size: calc(var(--u) * 5); }
+  .state.long { font-size: calc(var(--u) * 3.8); }
+}
+/* 竖着装的电视、平板：字号跟着高度走，保证六行都放得下 */
+@media (max-aspect-ratio: 1/1) and (min-width: 701px) {
+  :root { --u: 0.5vh; }
+}
+/* 手机竖屏放不下时可以滚动，不把字压扁 */
+@media (max-aspect-ratio: 1/1) and (max-width: 700px) {
+  body { overflow: auto; height: auto; min-height: 100%; }
+  main { grid-template-rows: none; grid-auto-rows: minmax(calc(var(--u) * 29), 1fr); }
+}
+/* 手机横屏 */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  .no { font-size: calc(var(--u) * 11); }
+}

@@ -1,0 +1,28 @@
+@font-face {
+  font-family: "Dock Num";
+  src: url("/fonts/barlow-condensed-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dock Num";
+  src: url("/fonts/barlow-condensed-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --ink: #14181d;
+  --red: #c92a2a;
+  --yellow: #f7be16;
+  --green: #14733f;
+  --text: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "WenQuanYi Zen Hei", sans-serif;
+  --num: "Dock Num", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "WenQuanYi Zen Hei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--text); }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.is-red { background: var(--red); color: #fff; }
+.is-yellow { background: var(--yellow); color: #1d1600; }
+.is-green { background: var(--green); color: #fff; }

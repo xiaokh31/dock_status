@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>更新 Dock 状态</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/update.css">
+</head>
+<body>
+  <form id="login" class="login" hidden>
+    <h1>更新 Dock 状态</h1>
+    <label for="password">操作密码</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <p class="error" id="login-error" role="alert"></p>
+    <button class="primary">进入</button>
+    <a href="/">只看看板</a>
+  </form>
+
+  <div id="app" hidden>
+    <header>
+      <nav>
+        <button type="button" data-tab="docks" aria-pressed="true">更新状态</button>
+        <button type="button" data-tab="history" aria-pressed="false">最近一周</button>
+      </nav>
+      <a href="/" target="_blank" rel="noopener">看板</a>
+      <button type="button" class="link" id="logout">退出</button>
+    </header>
+    <p class="offline" id="offline" role="alert" hidden>连接中断，正在重连。下面的状态可能不是最新的</p>
+    <main id="docks" class="docks"></main>
+    <section id="history" hidden>
+      <label class="filter">Dock
+        <select id="filter"><option value="">全部</option></select>
+      </label>
+      <p id="history-empty" class="empty" hidden></p>
+      <ul id="history-list"></ul>
+    </section>
+  </div>
+
+  <div class="scrim" id="scrim" hidden>
+    <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h2 id="sheet-title"></h2>
+        <button type="button" class="link" id="cancel">取消</button>
+      </div>
+      <div class="choices" id="statuses" role="group" aria-label="状态">
+        <button type="button" data-status="red">满柜未动</button>
+        <button type="button" data-status="yellow">作业中</button>
+        <button type="button" data-status="green">空闲</button>
+      </div>
+      <div id="activity-field">
+        <span class="field-label" id="activity-label">正在做什么</span>
+        <div class="chips" id="activities" role="group" aria-labelledby="activity-label"></div>
+        <input id="custom" maxlength="6" placeholder="最多 6 个字，例如：验货中" aria-label="其他作业内容" autocomplete="off">
+      </div>
+      <div id="container-field">
+        <label class="field-label" for="container">柜号</label>
+        <input id="container" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 MSKU1234567">
+      </div>
+      <details id="since-field">
+        <summary>修改开始时间</summary>
+        <input id="since" type="datetime-local" aria-label="开始时间">
+        <p class="hint">不填就从现在开始计时。柜子早就到了，可以在这里补上实际时间。</p>
+      </details>
+      <p class="error" id="sheet-error" role="alert"></p>
+      <button class="primary" id="save">保存</button>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden>
+    <span id="toast-text"></span>
+    <button type="button" id="undo">撤销</button>
+  </div>
+  <script src="/common.js"></script>
+  <script src="/update.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dock 实时看板</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/board.css">
+</head>
+<body data-auto-reload>
+  <header>
+    <h1>Dock 实时看板</h1>
+    <div class="counts" id="counts"></div>
+    <div class="clock" id="clock"></div>
+  </header>
+  <div class="offline" id="offline" role="alert" hidden>连接中断，正在重连。下面的状态可能不是最新的</div>
+  <main id="grid"></main>
+  <script src="/common.js"></script>
+  <script src="/board.js"></script>
+</body>
+</html>
