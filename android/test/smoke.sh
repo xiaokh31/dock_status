@@ -29,10 +29,16 @@ shot() { adb exec-out screencap -p > "$out/$1.png"; }
 # 旧系统清空日志偶尔会失败，多试几次
 clear_log() { for _ in 1 2 3 4 5; do adb logcat -c && return; sleep 1; done; return 1; }
 start() { clear_log; adb shell am start -W -n "$app/.BoardActivity"; }
-# 电视没有移动网络，svc data 会报错；有没有真的断开由后面的检查确认
-network() { adb shell svc wifi "$1" || true; adb shell svc data "$1" || true; }
+# 只切断看板应用自己的网络，在各种系统上都一样有效
+network() { # -I 切断，-D 恢复
+  adb shell iptables "$1" OUTPUT -m owner --uid-owner "$uid" -j REJECT
+  adb shell ip6tables "$1" OUTPUT -m owner --uid-owner "$uid" -j REJECT
+}
 
+adb root
+adb wait-for-device
 adb install -r "$apk"
+uid=$(adb shell dumpsys package "$app" | grep -oE '(userId|appId)=[0-9]+' | head -1 | cut -d= -f2)
 note "$(adb shell dumpsys webviewupdate | tr -d '\r' | grep -i 'current webview' || true)"
 adb shell settings put secure immersive_mode_confirmations confirmed
 
@@ -67,17 +73,17 @@ adb shell wm dismiss-keyguard || true
 
 # 断网时启动，恢复后自己打开
 adb shell am force-stop "$app"
-network disable; sleep 5
+network -I
 start
 wait_log failed 60
 sleep 1; shot offline
-network enable
+network -D
 wait_log ready 120
 sleep 5; shot recovered
 
 # 网页进程被系统关掉后自己恢复（需要 Android 8 以上）
 pid=$(adb shell ps -A | tr -d '\r' | awk '/sandboxed_process|webview_zygote.*:/ {print $2}' | tail -1)
-if [ -n "$pid" ] && adb root && adb wait-for-device && adb shell kill -9 "$pid"; then
+if [ -n "$pid" ] && adb shell kill -9 "$pid"; then
   wait_log 'renderer gone' 20
   sleep 15; shot after-crash
   [ "$(adb logcat -d -s BestarDock:V | grep -c ready)" -ge 2 ]
