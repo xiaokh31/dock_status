@@ -28,4 +28,4 @@
 
 安卓只允许用同一个签名升级已经装好的应用。签名文件放在仓库 **Settings → Secrets and variables → Actions** 的 `ANDROID_KEYSTORE` 里，内容是 PKCS12 文件的 base64。
 
-没有设置时用临时签名，也能正常安装，只是以后升级要先卸载旧版。
+没有设置时，分支上用临时签名编译和测试，`main` 上不会发布。

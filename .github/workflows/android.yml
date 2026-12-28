@@ -34,13 +34,18 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             export DOCK_KEYSTORE="$RUNNER_TEMP/release.p12"
             base64 -d <<< "$KEYSTORE_BASE64" > "$DOCK_KEYSTORE"
+          elif [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::没有设置 ANDROID_KEYSTORE，不能发布"
+            exit 1
           else
-            echo "::warning::没有设置 ANDROID_KEYSTORE，这次用临时签名，以后升级要先卸载旧版"
+            echo "::warning::没有设置 ANDROID_KEYSTORE，这次用临时签名"
           fi
           ./gradlew --no-daemon lintRelease assembleRelease
           cp app/build/outputs/apk/release/app-release.apk BestarDock.apk
           ls -l BestarDock.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs BestarDock.apk
+          signer=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs BestarDock.apk)
+          echo "$signer"
+          echo "::notice::$(grep -m1 'certificate DN' <<< "$signer")"
       - uses: actions/upload-artifact@v7
         with:
           name: BestarDock-apk
