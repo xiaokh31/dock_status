@@ -1,0 +1,51 @@
+# 编译并测试 Windows 桌面壁纸版。合并到 main 后，如果版本号是新的，就自动发布 Release。
+# 其他分支会发布预览版
+# 也可以推送 windows-v1.0.0 这样的标签来发布
+name: windows
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["windows-v*"]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      - run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - run: ./test/smoke.ps1 -Exe target/x86_64-pc-windows-msvc/release/BestarDock.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: BestarDock
+          path: |
+            windows/target/x86_64-pc-windows-msvc/release/BestarDock.exe
+            windows/screen.png
+      # main 和标签发布正式版；其他分支发布预览版，合并前可以先下载试用
+      - name: 发布 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = "target/x86_64-pc-windows-msvc/release/BestarDock.exe"
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          $final = $env:GITHUB_REF -eq "refs/heads/main" -or $env:GITHUB_REF_TYPE -eq "tag"
+          $tag = $final ? "windows-v$version" : "windows-v$version-preview"
+          gh release view $tag *> $null
+          $exists = $LASTEXITCODE -eq 0
+          if ($exists -and $final) { Write-Host "$tag 已经发布过"; exit 0 }
+          if ($exists) { gh release delete $tag --yes --cleanup-tag }
+          $title = "Windows 桌面壁纸版 $version" + ($final ? "" : " 预览版 Preview")
+          $extra = $final ? @() : @("--prerelease")
+          gh release create $tag $exe --target $env:GITHUB_SHA --title $title --notes-file RELEASE.md @extra
+          exit $LASTEXITCODE

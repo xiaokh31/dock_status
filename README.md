@@ -5,6 +5,7 @@
 | 页面 | 地址 | 谁用 |
 |---|---|---|
 | 看板 | `/` | 电视、电子屏、任何浏览器，中英双语，只显示，不用密码 |
+| Windows 桌面版 | [Releases](https://github.com/xiaokh31/dock_status/releases) | Windows 电脑，像壁纸一样显示在桌面图标后面，说明见 [windows/](windows/README.md) |
 | 操作页 | `/update` | 现场人员，中英双语，手机、平板、电脑都可以，需要共用密码 |
 
 - 红：满柜未动。黄：作业中，会写明拆柜中、出货中、卸货中、已装车、空柜或自己填的内容。绿：空闲。
@@ -51,3 +52,4 @@ npm test
 - `src/auth.ts`：共用密码和登录 Cookie
 - `src/board.ts`：状态、历史和实时推送，数据存在 Durable Object 自带的 SQLite 里
 - `public/`：两个页面，没有构建步骤
+- `windows/`：Windows 桌面壁纸版，用 Rust 编写
