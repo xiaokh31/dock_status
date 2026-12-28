@@ -8,22 +8,30 @@ apk=$1 out=$2 expect=$3
 app=cc.bestarcca.dock
 mkdir -p "$out"
 
+# 结果写成 GitHub 的标注，不用打开日志也能看到
+note() { echo "::notice title=smoke::$1"; }
+broken() {
+  echo "::error title=smoke::第 $1 行失败：$2"
+  adb exec-out screencap -p > "$out/failed.png" || true
+  adb logcat -d > "$out/logcat.txt" || true
+}
+trap 'broken "$LINENO" "$BASH_COMMAND"' ERR
+
 wait_log() { # 要等的文字 秒数
   for _ in $(seq "$2"); do
-    if adb logcat -d -s BestarDock:V | grep -q "$1"; then echo "看到：$1"; return; fi
+    if adb logcat -d -s BestarDock:V | grep -q "$1"; then note "看到 $1"; return; fi
     sleep 1
   done
-  echo "没有等到：$1"
-  adb exec-out screencap -p > "$out/failed.png"
-  adb logcat -d > "$out/logcat.txt"
+  broken "${BASH_LINENO[0]}" "没有等到 $1"
   exit 1
 }
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 start() { adb logcat -c; adb shell am start -W -n "$app/.BoardActivity"; }
-network() { adb shell svc wifi "$1"; adb shell svc data "$1"; }
+# 电视没有移动网络，svc data 会报错；有没有真的断开由后面的检查确认
+network() { adb shell svc wifi "$1" || true; adb shell svc data "$1" || true; }
 
 adb install -r "$apk"
-adb shell dumpsys webviewupdate | grep -i 'current webview' || true
+note "$(adb shell dumpsys webviewupdate | tr -d '\r' | grep -i 'current webview' || true)"
 adb shell settings put secure immersive_mode_confirmations confirmed
 
 start
@@ -34,8 +42,10 @@ if [ "$expect" = old ]; then
 fi
 wait_log ready 90
 sleep 8; shot board
-adb shell dumpsys window | grep -q KEEP_SCREEN_ON
-adb shell dumpsys meminfo "$app" | grep -E 'TOTAL' | head -1
+adb shell dumpsys power > "$out/power.txt"
+grep "SCREEN_BRIGHT_WAKE_LOCK.*WindowManager" "$out/power.txt"
+adb shell dumpsys meminfo "$app" > "$out/meminfo.txt"
+note "$(grep -m1 TOTAL "$out/meminfo.txt")"
 
 # 遥控器按键不应该影响画面
 adb shell input keyevent DPAD_DOWN DPAD_RIGHT DPAD_CENTER
@@ -57,4 +67,6 @@ if [ -n "$pid" ] && adb root && adb wait-for-device && adb shell kill -9 "$pid";
   wait_log 'renderer gone' 20
   sleep 15; shot after-crash
   [ "$(adb logcat -d -s BestarDock:V | grep -c ready)" -ge 2 ]
+else
+  note "没有测试网页进程恢复"
 fi
