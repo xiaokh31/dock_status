@@ -18,9 +18,10 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   public static string Class(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
+  [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
   delegate bool Each(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, Each e, IntPtr l);
-  public static IntPtr Child(string c) { IntPtr f = IntPtr.Zero; EnumChildWindows(IntPtr.Zero, (h, l) => { if (Class(h) != c) return true; f = h; return false; }, IntPtr.Zero); return f; }
+  public static IntPtr Child(string c) { IntPtr f = IntPtr.Zero; EnumChildWindows(GetDesktopWindow(), (h, l) => { if (Class(h) != c) return true; f = h; return false; }, IntPtr.Zero); return f; }
 }
 '@
 [void][W]::SetProcessDPIAware()

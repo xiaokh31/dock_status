@@ -32,11 +32,13 @@ static SHARED: Mutex<Shared> = Mutex::new(Shared { state: None, received: None, 
 
 /// 当前的 WebSocket。心跳线程和接收线程谁先取走，谁负责关闭
 struct Socket {
+    /// 第几个接收线程。心跳线程换掉卡住的接收线程时加一，旧线程发现后自己退出
+    generation: u32,
     handle: Option<usize>,
     heard: Option<Instant>,
 }
 
-static SOCKET: Mutex<Socket> = Mutex::new(Socket { handle: None, heard: None });
+static SOCKET: Mutex<Socket> = Mutex::new(Socket { generation: 0, handle: None, heard: None });
 
 fn lock<T>(mutex: &'static Mutex<T>) -> MutexGuard<'static, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
@@ -52,29 +54,30 @@ pub fn update_page() -> String {
 
 /// 有新状态，或者连接断开、恢复时调用 notify
 pub fn start(notify: fn()) {
-    spawn(move || loop_connect(notify));
-    spawn(heartbeat);
+    spawn(move || loop_connect(0, notify));
+    spawn(move || heartbeat(notify));
 }
 
 fn spawn(f: impl FnOnce() + Send + 'static) {
     thread::Builder::new().stack_size(256 * 1024).spawn(f).expect("thread");
 }
 
-fn loop_connect(notify: fn()) {
+fn set_offline(notify: fn()) {
+    if std::mem::replace(&mut shared().online, false) {
+        notify();
+    }
+}
+
+fn loop_connect(generation: u32, notify: fn()) {
     let mut retry = 0u32;
     loop {
-        if run(notify) {
+        if run(generation, notify) {
             retry = 0;
         }
-        {
-            let mut shared = shared();
-            let changed = shared.online;
-            shared.online = false;
-            drop(shared);
-            if changed {
-                notify();
-            }
+        if lock(&SOCKET).generation != generation {
+            return;
         }
+        set_offline(notify);
         // 1、2、4 秒到最多 30 秒，加一点随机，避免所有屏幕同时重连
         let base = (1000u64 << retry.min(5)).min(30_000);
         let jitter = Instant::now().elapsed().subsec_nanos() as u64 ^ std::process::id() as u64;
@@ -98,10 +101,10 @@ impl Drop for Handle {
 }
 
 /// 连接并一直接收，直到断开。返回这次有没有收到过状态
-fn run(notify: fn()) -> bool {
+fn run(generation: u32, notify: fn()) -> bool {
     // 会话和连接要保留到 WebSocket 用完
     let Some((_session, _connection, socket)) = open() else { return false };
-    *lock(&SOCKET) = Socket { handle: Some(socket as usize), heard: Some(Instant::now()) };
+    *lock(&SOCKET) = Socket { generation, handle: Some(socket as usize), heard: Some(Instant::now()) };
 
     let mut got_state = false;
     let mut message = Vec::new();
@@ -114,7 +117,13 @@ fn run(notify: fn()) -> bool {
         if error != 0 || kind == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE || message.len() > MAX_MESSAGE {
             break;
         }
-        lock(&SOCKET).heard = Some(Instant::now());
+        {
+            let mut current = lock(&SOCKET);
+            if current.generation != generation {
+                return got_state; // 已经被换掉，连接也已经关闭
+            }
+            current.heard = Some(Instant::now());
+        }
         message.extend_from_slice(&buffer[..read as usize]);
         if kind != WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE {
             continue; // 消息还没收完
@@ -133,14 +142,18 @@ fn run(notify: fn()) -> bool {
         message.clear();
     }
 
-    close_socket();
+    let mut current = lock(&SOCKET);
+    if current.generation == generation {
+        current.close();
+    }
     got_state
 }
 
-fn close_socket() {
-    let handle = lock(&SOCKET).handle.take();
-    if let Some(handle) = handle {
-        unsafe { WinHttpCloseHandle(handle as *mut c_void) };
+impl Socket {
+    fn close(&mut self) {
+        if let Some(handle) = self.handle.take() {
+            unsafe { WinHttpCloseHandle(handle as *mut c_void) };
+        }
     }
 }
 
@@ -184,10 +197,10 @@ fn open() -> Option<(Handle, Handle, *mut c_void)> {
 }
 
 /// 网线拔掉、电脑睡眠后，连接可能看起来还在。定时发 ping，太久没有回音就断开重连
-fn heartbeat() {
+fn heartbeat(notify: fn()) {
     loop {
         thread::sleep(PING);
-        let socket = lock(&SOCKET);
+        let mut socket = lock(&SOCKET);
         let (Some(handle), Some(heard)) = (socket.handle, socket.heard) else { continue };
         let failed = heard.elapsed() > SILENT || unsafe {
             WinHttpWebSocketSend(
@@ -197,9 +210,14 @@ fn heartbeat() {
                 4,
             )
         } != 0;
-        drop(socket);
         if failed {
-            close_socket(); // 接收线程会因此返回，然后重连
+            // 关闭后，卡在接收里的线程不一定马上返回，所以直接换一个新线程去重连
+            socket.close();
+            socket.generation += 1;
+            let generation = socket.generation;
+            drop(socket);
+            set_offline(notify);
+            spawn(move || loop_connect(generation, notify));
         }
     }
 }
