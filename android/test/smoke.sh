@@ -100,7 +100,8 @@ sleep 5; shot recovered
 
 # 网页进程被系统关掉后自己恢复（需要 Android 8 以上）
 adb shell ps -A > "$out/ps.txt"
-pid=$(tr -d '\r' < "$out/ps.txt" | awk '/sandboxed_process/ {print $2}' | tail -1)
+# 旧系统会把进程名截短，只剩 :sandboxed
+pid=$(tr -d '\r' < "$out/ps.txt" | awk '/:sandboxed/ {print $2}' | tail -1)
 if [ "$root" = yes ] && [ -n "$pid" ]; then
   new_log
   adb shell kill -9 "$pid"
