@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application' version '9.5.0'
+}
+
+// 发布新版本时只改这一行
+def appVersion = '1.0.0'
+def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
+
+android {
+    namespace = 'cc.bestarcca.dock'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'cc.bestarcca.dock'
+        minSdk = 21
+        targetSdk = 36
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = appVersion
+    }
+
+    // 正式签名文件由 GitHub Actions 从仓库的 Secret 里取出。
+    // 文件本身就是秘密，所以密码写在这里没有关系。没有这个文件时用临时签名
+    def keystore = System.getenv('DOCK_KEYSTORE')
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile = file(keystore)
+                storeType = 'pkcs12'
+                storePassword = 'bestardock'
+                keyAlias = 'bestardock'
+                keyPassword = 'bestardock'
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig = keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

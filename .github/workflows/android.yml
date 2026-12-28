@@ -1,0 +1,113 @@
+# 编译安卓版，在模拟的电视和平板上测试。合并到 main 后，如果版本号是新的，就自动发布 Release。
+# 也可以推送 android-v1.0.0 这样的标签来发布
+name: android
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["android-v*"]
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: 编译
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export DOCK_KEYSTORE="$RUNNER_TEMP/release.p12"
+            base64 -d <<< "$KEYSTORE_BASE64" > "$DOCK_KEYSTORE"
+          else
+            echo "::warning::没有设置 ANDROID_KEYSTORE，这次用临时签名，以后升级要先卸载旧版"
+          fi
+          ./gradlew --no-daemon lintRelease assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk BestarDock.apk
+          ls -l BestarDock.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs BestarDock.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BestarDock-apk
+          path: android/BestarDock.apk
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: android5-tablet, image: "system-images;android-21;default;x86_64", device: "Nexus 10", expect: old }
+          - { name: android8-tablet, image: "system-images;android-26;google_apis;x86", device: "Nexus 10", expect: ok }
+          - { name: android14-tv, image: "system-images;android-34;android-tv;x86", device: "tv_1080p", expect: ok }
+          - { name: android16-tablet, image: "system-images;android-36;google_apis;x86_64", device: "pixel_tablet", expect: ok }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: BestarDock-apk
+          path: android
+      - name: 启动模拟器
+        env:
+          IMAGE: ${{ matrix.image }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$tools/sdkmanager" emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n test -k "$IMAGE" -d "$DEVICE"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 600 "$adb" wait-for-device
+          timeout 600 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
+          sleep 15
+      - run: ./test/smoke.sh BestarDock.apk screens ${{ matrix.expect }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens-${{ matrix.name }}
+          path: |
+            android/screens
+            ${{ runner.temp }}/emulator.log
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: BestarDock-apk
+          path: android
+      - name: 发布 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n "s/^def appVersion = '\(.*\)'$/\1/p" app/build.gradle)
+          tag="android-v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then echo "$tag 已经发布过"; exit 0; fi
+          gh release create "$tag" BestarDock.apk --target "$GITHUB_SHA" \
+            --title "安卓电视和平板版 $version" --notes-file RELEASE.md
