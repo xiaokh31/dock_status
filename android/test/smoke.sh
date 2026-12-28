@@ -3,7 +3,7 @@
 # 用法：smoke.sh 安装包 截图目录 ok|old
 #   ok   应该正常显示看板
 #   old  系统浏览器组件太旧，应该提示更新
-set -euo pipefail
+set -Eeuo pipefail
 apk=$1 out=$2 expect=$3
 app=cc.bestarcca.dock
 mkdir -p "$out"
@@ -29,21 +29,31 @@ shot() { adb exec-out screencap -p > "$out/$1.png"; }
 # 旧系统清空日志偶尔会失败，多试几次
 clear_log() { for _ in 1 2 3 4 5; do adb logcat -c && return; sleep 1; done; return 1; }
 start() { clear_log; adb shell am start -W -n "$app/.MainActivity"; }
-# 只切断看板应用自己的网络，在各种系统上都一样有效
-network() { # -I 切断，-D 恢复
-  adb shell iptables "$1" OUTPUT -m owner --uid-owner "$uid" -j REJECT
-  adb shell ip6tables "$1" OUTPUT -m owner --uid-owner "$uid" -j REJECT
+# 只切断看板应用自己的网络。电视的模拟器没有 root，用 Android 14 起自带的命令
+network() { # off 切断，on 恢复
+  if [ "$root" = yes ]; then
+    local action=-I
+    [ "$1" = on ] && action=-D
+    adb shell iptables "$action" OUTPUT -m owner --uid-owner "$uid" -j REJECT
+    adb shell ip6tables "$action" OUTPUT -m owner --uid-owner "$uid" -j REJECT
+  else
+    local allowed=false
+    [ "$1" = on ] && allowed=true
+    adb shell cmd connectivity set-chain3-enabled true
+    adb shell cmd connectivity set-package-networking-enabled "$allowed" "$app"
+  fi
 }
 
 # 切换到 root 时连接会断一下，刚开机时还可能失败，多试几次
+root=no
 for _ in $(seq 10); do
-  adb root || true
+  if adb root 2>&1 | grep 'production builds'; then break; fi
   adb wait-for-device
-  [ "$(adb shell id -u | tr -d '\r')" = 0 ] && break
+  if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then root=yes; break; fi
   sleep 3
 done
+note "root：$root"
 adb install -r "$apk"
-[ "$(adb shell id -u | tr -d '\r')" = 0 ]
 uid=$(adb shell dumpsys package "$app" | grep -oE '(userId|appId)=[0-9]+' | head -1 | cut -d= -f2)
 note "$(adb shell dumpsys webviewupdate | tr -d '\r' | grep -i 'current webview' || true)"
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -79,27 +89,31 @@ adb shell wm dismiss-keyguard || true
 
 # 断网时启动，恢复后自己打开
 adb shell am force-stop "$app"
-network -I
+network off
 start
 wait_log failed 60
 sleep 1; shot offline
-network -D
+network on
 wait_log ready 120
 sleep 5; shot recovered
 
 # 网页进程被系统关掉后自己恢复（需要 Android 8 以上）
-pid=$(adb shell ps -A | tr -d '\r' | awk '/sandboxed_process|webview_zygote.*:/ {print $2}' | tail -1)
-if [ -n "$pid" ] && adb shell kill -9 "$pid"; then
+adb shell ps -A > "$out/ps.txt"
+pid=$(tr -d '\r' < "$out/ps.txt" | awk '/sandboxed_process/ {print $2}' | tail -1)
+if [ "$root" = yes ] && [ -n "$pid" ]; then
+  clear_log
+  adb shell kill -9 "$pid"
   wait_log 'renderer gone' 20
-  sleep 15; shot after-crash
-  [ "$(adb logcat -d -s BestarDock:V | grep -c ready)" -ge 2 ]
+  wait_log ready 60
+  sleep 3; shot after-crash
 else
   note "没有测试网页进程恢复"
 fi
 
 # 整个看板进程被关掉（应用商店更新 WebView 或 Play 服务时会这样），应该自己重新打开
 clear_log
-adb shell kill -9 "$(adb shell pidof "$app:web" | tr -d '\r')"
+pid=$(adb shell pidof "$app:web" | tr -d '\r')
+if [ "$root" = yes ]; then adb shell kill -9 "$pid"; else adb shell am crash "$pid"; fi
 wait_log ready 60
 sleep 5; shot after-kill
 
