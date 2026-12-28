@@ -35,9 +35,15 @@ network() { # -I 切断，-D 恢复
   adb shell ip6tables "$1" OUTPUT -m owner --uid-owner "$uid" -j REJECT
 }
 
-adb root
-adb wait-for-device
+# 切换到 root 时连接会断一下，刚开机时还可能失败，多试几次
+for _ in $(seq 10); do
+  adb root || true
+  adb wait-for-device
+  [ "$(adb shell id -u | tr -d '\r')" = 0 ] && break
+  sleep 3
+done
 adb install -r "$apk"
+[ "$(adb shell id -u | tr -d '\r')" = 0 ]
 uid=$(adb shell dumpsys package "$app" | grep -oE '(userId|appId)=[0-9]+' | head -1 | cut -d= -f2)
 note "$(adb shell dumpsys webviewupdate | tr -d '\r' | grep -i 'current webview' || true)"
 adb shell settings put secure immersive_mode_confirmations confirmed
