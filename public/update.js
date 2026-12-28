@@ -10,6 +10,9 @@
 
   var ACTIVITIES = ["拆柜中", "出货中", "卸货中", "已装车", "空柜", "其他"];
 
+  // 30-34 租给了另一个仓库，历史要能分开看
+  var DOCK_GROUPS = ["23-29", "30-34"];
+
   var state = null;
   var connected = false;
   var draft = null; // 正在编辑的内容
@@ -304,8 +307,11 @@
   }
 
   function renderHistory() {
-    var dock = $("filter").value;
-    var rows = history.filter(function (row) { return !dock || String(row.dock) === dock; });
+    // 选项的值是 "30-34" 这样的范围，或单个 Dock 号；空值表示全部
+    var range = $("filter").value.split("-").map(Number);
+    var first = range[0];
+    var last = range[range.length - 1];
+    var rows = history.filter(function (row) { return !first || (row.dock >= first && row.dock <= last); });
     var list = $("history-list");
     list.textContent = "";
     rows.forEach(function (row) {
@@ -331,6 +337,7 @@
     $("history").hidden = tab !== "history";
     if (tab !== "history") return;
     if (state && $("filter").options.length === 1) {
+      DOCK_GROUPS.forEach(function (group) { $("filter").add(new Option(group, group)); });
       state.docks.forEach(function (dock) { $("filter").add(new Option(dock.id, dock.id)); });
     }
     api("/api/history").then(function (data) {

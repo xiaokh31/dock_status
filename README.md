@@ -31,6 +31,7 @@
 
 - 超时小时数：Cloudflare 后台 **Variables and Secrets** 里的 `OVERDUE_HOURS`，单位是小时，不设就是 24
 - 黄灯的常用选项：`public/update.js` 开头的 `ACTIVITIES`，对应的英文在 `public/common.js` 的 `ENGLISH`
+- 历史筛选的分组：`public/update.js` 开头的 `DOCK_GROUPS`
 - Dock 编号：`src/board.ts` 开头的 `FIRST_DOCK` 和 `LAST_DOCK`。它们只在第一次启动时生效，已经在用的话需要另外处理数据。
 
 ## 本地运行
