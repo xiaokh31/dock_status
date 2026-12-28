@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# 分支上有新提交时，不再跑旧的那次；main 上的发布不会被取消
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 defaults:
   run:
     working-directory: android

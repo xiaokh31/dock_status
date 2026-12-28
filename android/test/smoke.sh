@@ -19,16 +19,18 @@ trap 'broken "$LINENO" "$BASH_COMMAND"' ERR
 
 wait_log() { # 要等的文字 秒数
   for _ in $(seq "$2"); do
-    if adb logcat -d -s BestarDock:V | grep -q "$1"; then note "看到 $1"; return; fi
+    if app_log | grep -q "$1"; then note "看到 $1"; return; fi
     sleep 1
   done
   broken "${BASH_LINENO[0]}" "没有等到 $1"
   exit 1
 }
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
-# 旧系统清空日志偶尔会失败，多试几次
-clear_log() { for _ in 1 2 3 4 5; do adb logcat -c && return; sleep 1; done; return 1; }
-start() { clear_log; adb shell am start -W -n "$app/.MainActivity"; }
+# 只看从这一刻起的日志。旧系统清空日志经常失败，所以不清空，改成记下时间
+since='01-01 00:00:00.000'
+new_log() { sleep 1; since=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r'); }
+app_log() { adb logcat -d -T "$since" -s BestarDock:V; }
+start() { new_log; adb shell am start -W -n "$app/.MainActivity"; }
 # 只切断看板应用自己的网络。电视的模拟器没有 root，用 Android 14 起自带的命令
 network() { # off 切断，on 恢复
   if [ "$root" = yes ]; then
@@ -101,7 +103,7 @@ sleep 5; shot recovered
 adb shell ps -A > "$out/ps.txt"
 pid=$(tr -d '\r' < "$out/ps.txt" | awk '/sandboxed_process/ {print $2}' | tail -1)
 if [ "$root" = yes ] && [ -n "$pid" ]; then
-  clear_log
+  new_log
   adb shell kill -9 "$pid"
   wait_log 'renderer gone' 20
   wait_log ready 60
@@ -111,17 +113,17 @@ else
 fi
 
 # 整个看板进程被关掉（应用商店更新 WebView 或 Play 服务时会这样），应该自己重新打开
-clear_log
+new_log
 pid=$(adb shell pidof "$app:web" | tr -d '\r')
 if [ "$root" = yes ]; then adb shell kill -9 "$pid"; else adb shell am crash "$pid"; fi
 wait_log ready 60
 sleep 5; shot after-kill
 
 # 按返回键就真的退出，不再自己打开
-clear_log
+new_log
 adb shell input keyevent BACK
 sleep 10
-if adb logcat -d -s BestarDock:V | grep -q 'open board'; then
+if app_log | grep -q 'open board'; then
   broken "$LINENO" "按返回键后又打开了"
   exit 1
 fi
