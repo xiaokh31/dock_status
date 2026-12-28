@@ -13,8 +13,8 @@ note() { echo "::notice title=smoke::$1"; }
 broken() {
   echo "::error title=smoke::第 $1 行失败：$2"
   adb exec-out screencap -p > "$out/failed.png" || true
-  adb logcat -d > "$out/logcat.txt" || true
 }
+trap 'adb logcat -d > "$out/logcat.txt" || true' EXIT
 trap 'broken "$LINENO" "$BASH_COMMAND"' ERR
 
 wait_log() { # 要等的文字 秒数
@@ -28,7 +28,7 @@ wait_log() { # 要等的文字 秒数
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 # 旧系统清空日志偶尔会失败，多试几次
 clear_log() { for _ in 1 2 3 4 5; do adb logcat -c && return; sleep 1; done; return 1; }
-start() { clear_log; adb shell am start -W -n "$app/.BoardActivity"; }
+start() { clear_log; adb shell am start -W -n "$app/.MainActivity"; }
 # 只切断看板应用自己的网络，在各种系统上都一样有效
 network() { # -I 切断，-D 恢复
   adb shell iptables "$1" OUTPUT -m owner --uid-owner "$uid" -j REJECT
@@ -90,3 +90,19 @@ if [ -n "$pid" ] && adb shell kill -9 "$pid"; then
 else
   note "没有测试网页进程恢复"
 fi
+
+# 整个看板进程被关掉（应用商店更新 WebView 或 Play 服务时会这样），应该自己重新打开
+clear_log
+adb shell kill -9 "$(adb shell pidof "$app:web" | tr -d '\r')"
+wait_log ready 60
+sleep 5; shot after-kill
+
+# 按返回键就真的退出，不再自己打开
+clear_log
+adb shell input keyevent BACK
+sleep 10
+if adb logcat -d -s BestarDock:V | grep -q 'open board'; then
+  broken "$LINENO" "按返回键后又打开了"
+  exit 1
+fi
+note "按返回键能退出"

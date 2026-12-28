@@ -66,6 +66,8 @@ public class BoardActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // 正常退出只有按返回键这一种，其他情况 MainActivity 会重新打开看板
+        setResult(RESULT_OK);
 
         root = new FrameLayout(this);
         message = new TextView(this);

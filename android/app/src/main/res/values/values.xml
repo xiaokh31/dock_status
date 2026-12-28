@@ -4,6 +4,7 @@
     <color name="ink">#14181d</color>
     <style name="Board" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
+        <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:statusBarColor">@color/ink</item>
         <item name="android:navigationBarColor">@color/ink</item>
