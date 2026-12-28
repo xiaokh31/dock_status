@@ -1,8 +1,11 @@
-# 编译并测试 Windows 桌面壁纸版。合并到 main 后，如果版本号是新的，就自动发布 Release
+# 编译并测试 Windows 桌面壁纸版。合并到 main 后，如果版本号是新的，就自动发布 Release。
+# 也可以推送 windows-v1.0.0 这样的标签来发布
 name: windows
 
 on:
   push:
+    branches: ["**"]
+    tags: ["windows-v*"]
     paths: ["windows/**", ".github/workflows/windows.yml"]
 
 permissions:
@@ -29,7 +32,7 @@ jobs:
             windows/target/x86_64-pc-windows-msvc/release/BestarDock.exe
             windows/screen.png
       - name: 发布 Release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
