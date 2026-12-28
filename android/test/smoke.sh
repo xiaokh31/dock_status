@@ -44,14 +44,26 @@ if [ "$expect" = old ]; then
 fi
 wait_log ready 90
 sleep 8; shot board
-adb shell dumpsys power > "$out/power.txt"
-grep "SCREEN_BRIGHT_WAKE_LOCK.*WindowManager" "$out/power.txt"
 adb shell dumpsys meminfo "$app" > "$out/meminfo.txt"
 note "$(grep -m1 TOTAL "$out/meminfo.txt")"
 
 # 遥控器按键不应该影响画面
 adb shell input keyevent DPAD_DOWN DPAD_RIGHT DPAD_CENTER
 sleep 1; shot after-keys
+
+# 屏幕常亮：把休眠时间调到 10 秒，看板开着时不能休眠。回到桌面应该会休眠，用来证明这个检查有效
+awake() { adb shell dumpsys power > "$out/power.txt"; grep -q 'mWakefulness=Awake' "$out/power.txt"; }
+adb shell settings put global stay_on_while_plugged_in 0
+adb shell settings put system screen_off_timeout 10000
+sleep 30
+awake
+note "看板开着时屏幕保持常亮"
+adb shell input keyevent HOME
+sleep 30
+if awake; then note "对照无效：桌面上也没有休眠"; else note "对照有效：桌面上会休眠"; fi
+adb shell settings put system screen_off_timeout 1800000
+adb shell input keyevent WAKEUP
+adb shell wm dismiss-keyguard || true
 
 # 断网时启动，恢复后自己打开
 adb shell am force-stop "$app"
