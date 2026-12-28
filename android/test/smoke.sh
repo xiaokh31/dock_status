@@ -3,6 +3,7 @@
 # 用法：smoke.sh 安装包 截图目录 ok|old
 #   ok   应该正常显示看板
 #   old  系统浏览器组件太旧，应该提示更新
+# 会用 sudo iptables 暂时挡住看板网站
 set -Eeuo pipefail
 apk=$1 out=$2 expect=$3
 app=cc.bestarcca.dock
@@ -31,19 +32,17 @@ since='01-01 00:00:00.000'
 new_log() { sleep 1; since=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r'); }
 app_log() { adb logcat -d -T "$since" -s BestarDock:V; }
 start() { new_log; adb shell am start -W -n "$app/.MainActivity"; }
-# 只切断看板应用自己的网络。电视的模拟器没有 root，用 Android 14 起自带的命令
+# 在运行模拟器的电脑上挡住看板网站，模拟断网。这样不需要设备有 root
+site=dock.bestarcca.cc
 network() { # off 切断，on 恢复
-  if [ "$root" = yes ]; then
-    local action=-I
-    [ "$1" = on ] && action=-D
-    adb shell iptables "$action" OUTPUT -m owner --uid-owner "$uid" -j REJECT
-    adb shell ip6tables "$action" OUTPUT -m owner --uid-owner "$uid" -j REJECT
-  else
-    local allowed=false
-    [ "$1" = on ] && allowed=true
-    adb shell cmd connectivity set-chain3-enabled true
-    adb shell cmd connectivity set-package-networking-enabled "$allowed" "$app"
-  fi
+  local action=-I ip
+  [ "$1" = on ] && action=-D
+  for ip in $blocked; do
+    case $ip in
+      *:*) sudo ip6tables "$action" OUTPUT -d "$ip" -j REJECT ;;
+      *) sudo iptables "$action" OUTPUT -d "$ip" -j REJECT ;;
+    esac
+  done
 }
 
 # 切换到 root 时连接会断一下，刚开机时还可能失败，多试几次
@@ -56,7 +55,6 @@ for _ in $(seq 10); do
 done
 note "root：$root"
 adb install -r "$apk"
-uid=$(adb shell dumpsys package "$app" | grep -oE '(userId|appId)=[0-9]+' | head -1 | cut -d= -f2)
 note "$(adb shell dumpsys webviewupdate | tr -d '\r' | grep -i 'current webview' || true)"
 adb shell settings put secure immersive_mode_confirmations confirmed
 
@@ -91,6 +89,7 @@ adb shell wm dismiss-keyguard || true
 
 # 断网时启动，恢复后自己打开
 adb shell am force-stop "$app"
+blocked=$( (getent ahostsv4 "$site"; getent ahostsv6 "$site" || true) | awk '{print $1}' | sort -u)
 network off
 start
 wait_log failed 60
