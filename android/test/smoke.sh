@@ -26,7 +26,9 @@ wait_log() { # 要等的文字 秒数
   exit 1
 }
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
-start() { adb logcat -c; adb shell am start -W -n "$app/.BoardActivity"; }
+# 旧系统清空日志偶尔会失败，多试几次
+clear_log() { for _ in 1 2 3 4 5; do adb logcat -c && return; sleep 1; done; return 1; }
+start() { clear_log; adb shell am start -W -n "$app/.BoardActivity"; }
 # 电视没有移动网络，svc data 会报错；有没有真的断开由后面的检查确认
 network() { adb shell svc wifi "$1" || true; adb shell svc data "$1" || true; }
 

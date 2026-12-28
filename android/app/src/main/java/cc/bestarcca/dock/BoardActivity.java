@@ -71,7 +71,7 @@ public class BoardActivity extends Activity {
         message = new TextView(this);
         message.setBackgroundColor(getResources().getColor(R.color.ink));
         message.setTextColor(Color.WHITE);
-        message.setTextSize(22);
+        message.setTextSize(28);
         message.setLineSpacing(0, 1.4f);
         message.setGravity(Gravity.CENTER);
         int padding = (int) (32 * getResources().getDisplayMetrics().density);
