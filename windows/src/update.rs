@@ -21,7 +21,7 @@ const RELEASES: &str = match option_env!("UPDATE_URL") {
     None => "https://api.github.com/repos/xiaokh31/dock_status/releases?per_page=50",
 };
 /// 预览版的版本号和正式版相同，正式版发布后也要换过去
-const PREVIEW: bool = matches!(option_env!("BESTAR_PREVIEW"), Some("true"));
+const PREVIEW: Option<&str> = option_env!("BESTAR_PREVIEW");
 
 const FIRST: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(60 * 60);
@@ -78,7 +78,7 @@ fn update(manual: bool) -> Outcome {
     else {
         return Outcome::Failed;
     };
-    let Some(found) = newest(&releases, VERSION, PREVIEW) else { return Outcome::Latest };
+    let Some(found) = newest(&releases, VERSION, PREVIEW == Some("true")) else { return Outcome::Latest };
     if !manual && settings::skipped_version().as_deref() == Some(&found.version) {
         return Outcome::Latest;
     }

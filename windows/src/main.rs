@@ -36,7 +36,7 @@ const CMD_UPDATE: usize = 1;
 const CMD_ICONS: usize = 2;
 const CMD_AUTOSTART: usize = 3;
 const CMD_EXIT: usize = 4;
-const CMD_CHECK: usize = 6;
+const CMD_CHECK: usize = 5;
 const CMD_MONITOR: usize = 100;
 
 const TITLE: &str = "Dock 实时看板 Live Dock Status";
