@@ -1,6 +1,6 @@
 [package]
 name = "bestar-dock"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Dock 实时看板的 Windows 桌面壁纸版"
 publish = false
@@ -20,6 +20,7 @@ features = [
   "Win32_Graphics_Gdi",
   "Win32_Networking_WinHttp",
   "Win32_Security",
+  "Win32_Security_Cryptography",
   "Win32_System_LibraryLoader",
   "Win32_System_Registry",
   "Win32_System_SystemInformation",

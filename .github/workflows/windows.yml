@@ -15,7 +15,10 @@ permissions:
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      # 预览版在同号正式版发布后，也会自动换成正式版
+      BESTAR_PREVIEW: ${{ github.ref != 'refs/heads/main' && github.ref_type != 'tag' }}
     defaults:
       run:
         working-directory: windows
@@ -25,6 +28,13 @@ jobs:
       - run: cargo test --locked
       - run: cargo build --release --locked --target x86_64-pc-windows-msvc
       - run: ./test/smoke.ps1 -Exe target/x86_64-pc-windows-msvc/release/BestarDock.exe
+      - name: 测试自动更新
+        env:
+          UPDATE_URL: http://localhost:8899/releases.json
+        run: |
+          cargo build --release --locked --target x86_64-pc-windows-msvc --target-dir target/update-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./test/update.ps1 -Exe target/update-test/x86_64-pc-windows-msvc/release/BestarDock.exe -NewExe target/x86_64-pc-windows-msvc/release/BestarDock.exe
       - uses: actions/upload-artifact@v7
         if: always()
         with:
