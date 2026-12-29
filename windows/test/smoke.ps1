@@ -34,6 +34,9 @@ Note "Windows $([Environment]::OSVersion.Version)"
 if ([W]::FindWindowEx($zero, $zero, 'Progman', $zero) -eq $zero) { Start-Process explorer.exe; Start-Sleep 15 }
 Assert ([W]::FindWindowEx($zero, $zero, 'Progman', $zero) -ne $zero) '没有桌面 (Progman)'
 
+# 测试时不要自动更新
+New-Item -Force 'HKCU:\Software\BestarDock' | Out-Null
+Set-ItemProperty 'HKCU:\Software\BestarDock' AutoUpdate '0'
 $app = Start-Process $Exe -PassThru
 Start-Sleep 15
 Assert (-not $app.HasExited) '程序已经退出'

@@ -6,6 +6,7 @@ mod draw;
 mod net;
 mod settings;
 mod state;
+mod update;
 
 use std::cell::RefCell;
 use std::ptr::{null, null_mut};
@@ -21,9 +22,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use desktop::Monitor;
 use state::View;
+use update::Outcome;
 
 const WM_STATE: u32 = WM_APP + 1;
 const WM_TRAY: u32 = WM_APP + 2;
+/// 更新检查有了结果，wParam 是 Outcome
+const WM_UPDATE: u32 = WM_APP + 3;
 const TIMER: usize = 1;
 /// 每 5 秒检查一次：时间文字、屏幕、图标、桌面层有没有变化，没变就不重画
 const CHECK_MS: u32 = 5000;
@@ -32,6 +36,7 @@ const CMD_UPDATE: usize = 1;
 const CMD_ICONS: usize = 2;
 const CMD_AUTOSTART: usize = 3;
 const CMD_EXIT: usize = 4;
+const CMD_CHECK: usize = 5;
 const CMD_MONITOR: usize = 100;
 
 const TITLE: &str = "Dock 实时看板 Live Dock Status";
@@ -65,7 +70,7 @@ pub fn wide(text: &str) -> Vec<u16> {
 fn main() {
     unsafe {
         // 只允许运行一个
-        CreateMutexW(null(), 0, wide("BestarDock.Board").as_ptr());
+        let running = CreateMutexW(null(), 0, wide("BestarDock.Board").as_ptr());
         if GetLastError() == ERROR_ALREADY_EXISTS {
             return;
         }
@@ -100,13 +105,21 @@ fn main() {
         net::start(|| {
             PostMessageW(CONTROLLER.load(Ordering::Relaxed) as HWND, WM_STATE, 0, 0);
         });
+        update::start(|| post_outcome(Outcome::Ready));
 
         let mut message = std::mem::zeroed();
         while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+        // 先让出“只运行一个”的位置，新版才能启动
+        CloseHandle(running);
+        update::restart();
     }
+}
+
+fn post_outcome(outcome: Outcome) {
+    unsafe { PostMessageW(CONTROLLER.load(Ordering::Relaxed) as HWND, WM_UPDATE, outcome as WPARAM, 0) };
 }
 
 // ---- 看板窗口 ----
@@ -286,6 +299,7 @@ fn show_menu(controller: HWND) {
         }
         item(menu, check(settings::avoid_icons()), CMD_ICONS, "避开桌面图标 Keep clear of icons");
         item(menu, check(settings::autostart()), CMD_AUTOSTART, "开机自动启动 Start with Windows");
+        item(menu, 0, CMD_CHECK, &format!("检查更新 Check for updates ({})", update::VERSION));
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
         item(menu, 0, CMD_EXIT, "退出 Exit");
 
@@ -302,6 +316,10 @@ fn show_menu(controller: HWND) {
             }
             CMD_ICONS => settings::set_avoid_icons(!settings::avoid_icons()),
             CMD_AUTOSTART => settings::set_autostart(!settings::autostart()),
+            CMD_CHECK => {
+                update::check_now(post_outcome);
+                return;
+            }
             CMD_EXIT => {
                 DestroyWindow(controller);
                 return;
@@ -313,6 +331,25 @@ fn show_menu(controller: HWND) {
     refresh();
 }
 
+/// 手动检查更新后告诉用户结果
+fn show_outcome(outcome: usize) {
+    let text = if outcome == Outcome::Latest as usize {
+        format!("已经是最新版本 {0}。\nYou have the latest version, {0}.", update::VERSION)
+    } else if outcome == Outcome::ReadOnly as usize {
+        "有新版本，但是不能写入程序所在的文件夹。请把 BestarDock.exe 移到别的文件夹，比如“文档”，再试一次。\n\
+         A new version is available, but this folder can't be written to. Move BestarDock.exe to another folder, \
+         such as Documents, and try again."
+            .into()
+    } else {
+        "检查更新失败，请确认能访问 github.com，稍后再试。\n\
+         Couldn't check for updates. Make sure github.com is reachable and try again later."
+            .into()
+    };
+    unsafe {
+        MessageBoxW(null_mut(), wide(&text).as_ptr(), wide(TITLE).as_ptr(), MB_ICONINFORMATION | MB_SETFOREGROUND);
+    }
+}
+
 unsafe extern "system" fn controller_proc(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match message {
         WM_TIMER | WM_STATE | WM_DISPLAYCHANGE | WM_SETTINGCHANGE => refresh(),
@@ -321,6 +358,10 @@ unsafe extern "system" fn controller_proc(window: HWND, message: u32, w: WPARAM,
                 show_menu(window);
             }
         }
+        WM_UPDATE if w == Outcome::Ready as usize => {
+            DestroyWindow(window);
+        }
+        WM_UPDATE => show_outcome(w),
         WM_DESTROY => {
             Shell_NotifyIconW(NIM_DELETE, &tray_data(window));
             let (board, layer) = APP.with_borrow_mut(|app| (app.board, app.layer.take()));

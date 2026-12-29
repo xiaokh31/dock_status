@@ -58,7 +58,7 @@ pub fn start(notify: fn()) {
     spawn(move || heartbeat(notify));
 }
 
-fn spawn(f: impl FnOnce() + Send + 'static) {
+pub fn spawn(f: impl FnOnce() + Send + 'static) {
     thread::Builder::new().stack_size(256 * 1024).spawn(f).expect("thread");
 }
 
@@ -157,11 +157,13 @@ impl Socket {
     }
 }
 
-fn open() -> Option<(Handle, Handle, *mut c_void)> {
-    let (secure, address) = match SERVER.split_once("://")? {
+/// 准备一个 GET 请求，还没有发送。返回请求、连接、会话
+fn request(url: &str) -> Option<(Handle, Handle, Handle)> {
+    let (secure, rest) = match url.split_once("://")? {
         ("https", rest) => (true, rest),
         (_, rest) => (false, rest),
     };
+    let (address, path) = rest.split_at(rest.find('/')?);
     let (host, port) = match address.split_once(':') {
         Some((host, port)) => (host, port.parse().ok()?),
         None => (address, if secure { 443 } else { 80 }),
@@ -179,12 +181,19 @@ fn open() -> Option<(Handle, Handle, *mut c_void)> {
         let request = Handle::new(WinHttpOpenRequest(
             connection.0,
             wide("GET").as_ptr(),
-            wide("/api/ws").as_ptr(),
+            wide(path).as_ptr(),
             null(),
             null(),
             null(),
             if secure { WINHTTP_FLAG_SECURE } else { 0 },
         ))?;
+        Some((request, connection, session))
+    }
+}
+
+fn open() -> Option<(Handle, Handle, *mut c_void)> {
+    let (request, connection, session) = request(&format!("{SERVER}/api/ws"))?;
+    unsafe {
         let ok = WinHttpSetOption(request.0, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, null(), 0) != 0
             && WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) != 0
             && WinHttpReceiveResponse(request.0, null_mut()) != 0;
@@ -193,6 +202,39 @@ fn open() -> Option<(Handle, Handle, *mut c_void)> {
         }
         let socket = WinHttpWebSocketCompleteUpgrade(request.0, 0);
         (!socket.is_null()).then_some((session, connection, socket))
+    }
+}
+
+/// 下载一个网址的全部内容，会跟随跳转。不是 200 或者超过 max 就算失败
+pub fn get(url: &str, max: usize) -> Option<Vec<u8>> {
+    let (request, _connection, _session) = request(url)?;
+    let mut body = Vec::new();
+    unsafe {
+        if WinHttpSendRequest(request.0, null(), 0, null(), 0, 0, 0) == 0
+            || WinHttpReceiveResponse(request.0, null_mut()) == 0
+        {
+            return None;
+        }
+        let (mut status, mut size) = (0u32, size_of::<u32>() as u32);
+        let query = WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER;
+        let status_at = (&raw mut status).cast();
+        if WinHttpQueryHeaders(request.0, query, null(), status_at, &mut size, null_mut()) == 0 || status != 200 {
+            return None;
+        }
+        let mut buffer = [0u8; 16 * 1024];
+        loop {
+            let mut read = 0u32;
+            if WinHttpReadData(request.0, buffer.as_mut_ptr().cast(), buffer.len() as u32, &mut read) == 0 {
+                return None;
+            }
+            if read == 0 {
+                return Some(body);
+            }
+            body.extend_from_slice(&buffer[..read as usize]);
+            if body.len() > max {
+                return None;
+            }
+        }
     }
 }
 
