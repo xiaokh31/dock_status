@@ -3,7 +3,7 @@
 param([Parameter(Mandatory)][string]$Exe, [Parameter(Mandatory)][string]$NewExe)
 $ErrorActionPreference = 'Stop'
 function Note($text) { Write-Host "::notice title=update::$text" }
-function Assert($ok, $text) { if (-not $ok) { Write-Host "::error title=update::$text"; exit 1 } }
+function Assert($ok, $text) { if (-not $ok) { Get-Content $log, "$work\site\releases.json"; Write-Host "::error title=update::$text"; exit 1 } }
 function Hash($path) { (Get-FileHash $path -Algorithm SHA256).Hash.ToLower() }
 function Running { @(Get-Process BestarDock -ErrorAction SilentlyContinue) }
 function Wait($seconds, [scriptblock]$until) {
@@ -15,13 +15,14 @@ $key = 'HKCU:\Software\BestarDock'
 $work = Join-Path ([IO.Path]::GetTempPath()) 'bestar-update'
 New-Item -ItemType Directory -Force "$work\site", "$work\app" | Out-Null
 $app = "$work\app\BestarDock.exe"
-$server = Start-Process python -ArgumentList '-m', 'http.server', '8899', '--bind', '127.0.0.1', '--directory', "$work\site" -PassThru -WindowStyle Hidden
+$log = "$work\server.log"
+$server = Start-Process python -ArgumentList '-m', 'http.server', '8899', '--bind', '127.0.0.1', '--directory', "$work\site" -PassThru -WindowStyle Hidden -RedirectStandardError $log
 
 function Publish($file, $version, $digest) {
   Copy-Item $file "$work\site\BestarDock.exe" -Force
   $asset = @{ name = 'BestarDock.exe'; browser_download_url = 'http://localhost:8899/BestarDock.exe'; digest = "sha256:$digest" }
   $release = @{ tag_name = "windows-v$version"; draft = $false; prerelease = $false; assets = @($asset) }
-  ConvertTo-Json @($release) -Depth 5 -AsArray | Set-Content "$work\site\releases.json"
+  ConvertTo-Json @($release) -Depth 5 | Set-Content "$work\site\releases.json"
 }
 function Launch {
   Copy-Item $Exe $app -Force
@@ -37,6 +38,8 @@ try {
   $first = Launch
   Start-Sleep 45
   Assert ((Hash $app) -eq $old -and -not $first.HasExited) '校验值不对，却换了程序'
+  # 确认真的下载过，而不是根本没有检查
+  Assert ((Get-Content $log -Raw) -match 'GET /BestarDock.exe') '没有下载新版'
   $first.Kill(); $first.WaitForExit()
 
   # 正常更新
