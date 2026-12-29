@@ -1,7 +1,7 @@
 // 启动一个全新的本地服务，把接口从头到尾走一遍
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -156,4 +156,9 @@ test("反复输错密码会被暂时锁住", async () => {
   let last;
   for (let i = 0; i < 11; i++) last = await post("/api/login", { password: "guess" });
   assert.equal(last.status, 429);
+});
+
+test("“关于”里的版本号和 package.json 一致", () => {
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.ok(readFileSync("public/boss.js", "utf8").includes(`VERSION = "${version}"`));
 });

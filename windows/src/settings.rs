@@ -54,6 +54,15 @@ pub fn set_avoid_icons(on: bool) {
     write(APP, "AvoidIcons", Some(if on { "1" } else { "0" }));
 }
 
+/// 看板上的仓库老板，默认显示
+pub fn boss() -> bool {
+    read(APP, "Boss").as_deref() != Some("0")
+}
+
+pub fn set_boss(on: bool) {
+    write(APP, "Boss", Some(if on { "1" } else { "0" }));
+}
+
 /// 自动更新，默认打开。菜单里没有这一项，需要时在注册表里设为 0
 pub fn auto_update() -> bool {
     read(APP, "AutoUpdate").as_deref() != Some("0")

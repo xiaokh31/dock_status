@@ -1,0 +1,154 @@
+{
+  "about": "仓库老板的像素图和台词。网页看板直接读取，Windows 版编译时打包进 exe。每个字母是一种颜色，点是透明；一帧由 head、body、legs 从上到下拼成，宽 16 格，面朝右。ownDocks 是自己仓库的 Dock，老板只点名催这些，30-34 租给了别的仓库",
+  "colors": {
+    "k": "#14181d", "j": "#4b535c", "t": "#a08a76", "s": "#f0bf94", "d": "#cf8f66", "h": "#3b2a20",
+    "r": "#a35f48", "w": "#ffffff", "n": "#3a6ea5", "m": "#28507c", "v": "#8ae622", "e": "#5cab14",
+    "g": "#d5dce2", "a": "#2f4a78", "c": "#6b5b45"
+  },
+  "head": {
+    "normal": [
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsswksswkssdk.",
+      ".kdssssddssssdk.",
+      "..ksssrrrrsssk..",
+      "...kssssssssk..."
+    ],
+    "blink": [
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsskksskkssdk.",
+      ".kdssssddssssdk.",
+      "..ksssrrrrsssk..",
+      "...kssssssssk..."
+    ],
+    "talk": [
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsswksswkssdk.",
+      ".kdssssddssssdk.",
+      "..kssskwwwkssk..",
+      "...kssskkkssk..."
+    ],
+    "look": [
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsskwsskwssdk.",
+      ".kdssssddssssdk.",
+      "..ksssrrrrsssk..",
+      "...kssssssssk..."
+    ]
+  },
+  "body": {
+    "normal": [
+      "..kknnnddnnnkk..",
+      ".knnvvnnnnvvnnk.",
+      "knnkvgvnnvgvknnk",
+      "knnkvvvmmvwwknnk",
+      "knnkvvemmevvknnk",
+      "ksskgggmmgggkssk",
+      ".kkkvvvmmvvvkkk."
+    ],
+    "crossed": [
+      "..kknnnddnnnkk..",
+      ".knnvvnnnnvvnnk.",
+      "knnkvgvnnvgvknnk",
+      "knnnvvvmmvwwnnnk",
+      "kmnnnnnnnnssnnmk",
+      ".kmssnnnnnnnnmk.",
+      "..kkvvvmmvvvkk.."
+    ],
+    "held": [
+      "kskknnnddnnnkksk",
+      "knnnvvnnnnvvnnnk",
+      ".knkvgvnnvgvknk.",
+      "..kkvvvmmvwwkk..",
+      "...kvvemmevvk...",
+      "...kgggmmgggk...",
+      "...kvvvmmvvvk..."
+    ]
+  },
+  "legs": {
+    "stand": [
+      "...kaaakkaaak...",
+      "...kaak..kaak...",
+      "...kccck.kccck..",
+      "...kkkkk.kkkkk.."
+    ],
+    "step1": [
+      "..kaaakkkaaak...",
+      ".kaaak...kaaak..",
+      ".kccck...kcccck.",
+      ".kkkk.....kkkk.."
+    ],
+    "step2": [
+      "....kaaaaaak....",
+      "....kaakaak.....",
+      "....kccckcck....",
+      "....kkkkkkkk...."
+    ],
+    "dangle": [
+      "...kaakkkaak....",
+      "..kaak...kaak...",
+      "..kcck....kcck..",
+      "...kk......kk..."
+    ]
+  },
+  "author": "Leo",
+  "ownDocks": [23, 29],
+  "lines": {
+    "work": [
+      ["别偷懒，我都看着呢", "No slacking. I'm watching."],
+      ["手机放下，先干活", "Phones down, let's work."],
+      ["动起来，动起来！", "Move it, move it!"],
+      ["今天的柜子今天拆完", "Today's containers, done today."],
+      ["休息可以，别睡着了", "Breaks are fine. Naps are not."],
+      ["我就随便逛逛，你们继续", "Just walking by. Carry on."],
+      ["叉车别停着，开起来", "Keep those forklifts moving."],
+      ["早点干完，早点下班", "Finish early, go home early."],
+      ["聊天归聊天，手别停", "Chat all you like, keep working."],
+      ["状态改了没？记得更新", "Updated the dock status yet?"],
+      ["要快，也要安全", "Be quick, but be safe."],
+      ["谁在那边摸鱼？", "Who's slacking off over there?"],
+      ["通道别堵，货摆整齐", "Clear the aisles, stack it neatly."],
+      ["干得不错，再快一点", "Good job. Now a bit faster."]
+    ],
+    "red": [
+      ["{n} 号的柜子还没动？", "Dock {n} still not started?"],
+      ["{n} 号谁负责？快去拆", "Who's on Dock {n}? Get going."]
+    ],
+    "late": [
+      ["{n} 号都超时了！", "Dock {n} is overdue!"],
+      ["{n} 号还要放多久？", "How much longer, Dock {n}?"]
+    ],
+    "held": [
+      ["放我下来！", "Put me down!"],
+      ["我可是老板！", "Hey, I'm the boss!"]
+    ],
+    "peek": [
+      ["嘘，我在暗中观察", "Shh, I'm watching."],
+      ["以为我走了？", "Thought I was gone?"],
+      ["谁在偷懒，我都记着", "I'm taking names."]
+    ]
+  }
+}

@@ -9,6 +9,7 @@
 - 设置保存在注册表 `HKCU\Software\BestarDock`，不需要管理员权限。
 - 断网时画面变暗并提示，恢复后自动重连。
 - 只有内容变化时才重画。
+- 仓库老板在 `src/boss.rs`，像素图和台词在 `public/boss.json`，和网页版共用，编译时打包进 exe。改了台词要发布新版本才会生效。
 - 自动更新：启动后和每小时查一次本仓库的 GitHub Releases，有新的正式版就下载、核对 SHA-256、替换并重启。新版一启动就出错时会退回旧版，不再自动装那一版。预览版和安卓版不会被装上。把注册表 `HKCU\Software\BestarDock` 的 `AutoUpdate` 设为字符串 `0` 可以关掉。
 
 看板上的文字、颜色和版式写在这里的代码里，不是从网页读取的。改了 `public/` 里看板的文字或样式，这里也要一起改：文字在 `src/state.rs`，画面在 `src/draw.rs`。
@@ -32,6 +33,7 @@ cargo build --release      # target/release/BestarDock.exe
 ## 结构
 
 - `src/main.rs`：窗口、托盘菜单、定时检查
+- `src/boss.rs`：在看板上闲逛的仓库老板，可以拖动、右键打开菜单
 - `src/desktop.rs`：找到桌面图标后面的那一层，兼容 Windows 11 24H2 前后的两种结构
 - `src/draw.rs`：用 GDI 画看板
 - `src/net.rs`：WebSocket 实时连接（系统自带的 WinHTTP）
