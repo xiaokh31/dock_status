@@ -3,6 +3,7 @@
 (function () {
   "use strict";
   var el = Dock.el;
+  var VERSION = "1.2.0"; // 和 package.json 一致
   var WIDTH = 16, HEIGHT = 22, HEAD = 11; // 像素图的格数
   var FRAME_MS = 170;
   var SPEED = 9; // 每秒走多少 u，u 约等于屏幕高度的 1%
@@ -41,7 +42,7 @@
     if (mode === "peek") return [talking || blink ? head : beat % 40 < 20 ? "look" : "normal"];
     if (mode === "drag") return [beat % 2 ? "talk" : "normal", "held", "dangle"];
     if (mode === "walk") return [head, "normal", ["step1", "stand", "step2", "stand"][beat % 4]];
-    return [head, "normal", "stand"];
+    return [head, "crossed", "stand"];
   }
 
   function draw() {
@@ -271,7 +272,7 @@
       }
       if (e.cancelable) e.preventDefault();
       var base = layer.getBoundingClientRect();
-      // 拎着安全帽
+      // 拎着头发
       move(now.clientX - base.left - 7 * size, now.clientY - base.top - 3 * size, 0);
     }
     function stop() {
@@ -313,14 +314,34 @@
     menu = null;
   }
 
-  function openMenu(x, y) {
+  /** 把菜单放在鼠标旁边，不超出屏幕 */
+  function showMenu(node, x, y) {
     closeMenu();
-    menu = el("div", "boss-menu");
+    menu = node;
+    layer.appendChild(menu);
+    var base = layer.getBoundingClientRect();
+    x = Math.min(x - base.left, layer.clientWidth - menu.offsetWidth - 4);
+    y = Math.min(y - base.top, layer.clientHeight - menu.offsetHeight - 4);
+    menu.style.transform = "translate(" + Math.max(0, Math.round(x)) + "px," + Math.max(0, Math.round(y)) + "px)";
+  }
+
+  function about(x, y) {
+    var node = el("div", "boss-menu boss-about");
+    [["Dock 实时看板", "Live Dock Status"], ["版本", "Version", VERSION], ["作者", "Author", art.author]].forEach(function (row) {
+      var line = Dock.both(el("div"), row[0], row[1]);
+      if (row[2]) line.appendChild(el("b", "en", row[2]));
+      node.appendChild(line);
+    });
+    showMenu(node, x, y);
+  }
+
+  function openMenu(x, y) {
+    var node = el("div", "boss-menu");
     function item(tag, zh, en, action) {
-      var node = Dock.both(el(tag), zh, en);
-      node.addEventListener("click", function () { closeMenu(); if (action) action(); });
-      menu.appendChild(node);
-      return node;
+      var entry = Dock.both(el(tag), zh, en);
+      entry.addEventListener("click", function () { closeMenu(); if (action) action(); });
+      node.appendChild(entry);
+      return entry;
     }
     // 安卓版只有一个看板画面，打开操作页后回不来
     if (!/; wv\)/.test(navigator.userAgent)) {
@@ -334,11 +355,8 @@
       else item("button", "全屏显示", "Full screen", function () { document.documentElement.requestFullscreen(); });
     }
     item("button", "隐藏仓库老板，刷新后回来", "Hide the boss until refresh", leave);
-    layer.appendChild(menu);
-    var base = layer.getBoundingClientRect();
-    x = Math.min(x - base.left, layer.clientWidth - menu.offsetWidth - 4);
-    y = Math.min(y - base.top, layer.clientHeight - menu.offsetHeight - 4);
-    menu.style.transform = "translate(" + Math.max(0, Math.round(x)) + "px," + Math.max(0, Math.round(y)) + "px)";
+    item("button", "关于", "About", function () { about(x, y); });
+    showMenu(node, x, y);
   }
 
   function leave() {

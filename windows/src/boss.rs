@@ -36,6 +36,7 @@ struct Art {
     head: HashMap<String, Vec<String>>,
     body: HashMap<String, Vec<String>>,
     legs: HashMap<String, Vec<String>>,
+    author: String,
     /// 只点名催自己仓库的 Dock
     own_docks: (u32, u32),
     lines: HashMap<String, Lines>,
@@ -43,6 +44,11 @@ struct Art {
 
 fn load_art() -> Art {
     serde_json::from_str(include_str!("../../public/boss.json")).unwrap()
+}
+
+/// “关于”里的作者，和网页版共用
+pub fn author() -> String {
+    load_art().author
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -269,7 +275,7 @@ impl Boss {
             Mode::Peek(..) => [head, "", ""],
             Mode::Drag => [if beat % 2 == 1 { "talk" } else { "normal" }, "held", "dangle"],
             Mode::Walk => [head, "normal", ["step1", "stand", "step2", "stand"][beat as usize % 4]],
-            _ => [head, "normal", "stand"],
+            _ => [head, "crossed", "stand"],
         }
     }
 
@@ -658,7 +664,7 @@ impl Boss {
             self.tick_every(FRAME_MS);
             unsafe { SetWindowPos(self.window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
         }
-        // 拎着安全帽
+        // 拎着头发
         self.x = (at.x - 7 * self.size) as f64;
         self.y = (at.y - 3 * self.size) as f64;
         self.draw();
@@ -746,7 +752,7 @@ mod tests {
         let art = load_art();
         for (part, names, height) in [
             (&art.head, &["normal", "blink", "talk", "look"][..], HEAD),
-            (&art.body, &["normal", "held"][..], 7),
+            (&art.body, &["normal", "crossed", "held"][..], 7),
             (&art.legs, &["stand", "step1", "step2", "dangle"][..], HEIGHT - HEAD - 7),
         ] {
             for name in names {

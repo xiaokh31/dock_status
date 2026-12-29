@@ -1,6 +1,6 @@
 {
   "name": "dock-status",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "仓库 Dock 实时状态看板",
   "directories": {
     "test": "test"

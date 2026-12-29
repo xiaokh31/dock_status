@@ -1,110 +1,120 @@
 {
   "about": "仓库老板的像素图和台词。网页看板直接读取，Windows 版编译时打包进 exe。每个字母是一种颜色，点是透明；一帧由 head、body、legs 从上到下拼成，宽 16 格，面朝右。ownDocks 是自己仓库的 Dock，老板只点名催这些，30-34 租给了别的仓库",
   "colors": {
-    "k": "#14181d", "w": "#ffffff", "g": "#c3ccd6", "s": "#f4c79a", "d": "#d9976a",
-    "h": "#5a3a26", "n": "#33507d", "m": "#22375a", "r": "#d63031", "b": "#3a2418",
-    "c": "#a8692e", "p": "#fff6dc"
+    "k": "#14181d", "j": "#4b535c", "t": "#a08a76", "s": "#f0bf94", "d": "#cf8f66", "h": "#3b2a20",
+    "r": "#a35f48", "w": "#ffffff", "n": "#3a6ea5", "m": "#28507c", "v": "#8ae622", "e": "#5cab14",
+    "g": "#d5dce2", "a": "#2f4a78", "c": "#6b5b45"
   },
   "head": {
     "normal": [
-      "....kkkkkkk.....",
-      "...kwwwwwwwk....",
-      "..kwwgwwwgwwk...",
-      "..kwwgwwwgwwk...",
-      ".kwwwwwwwwwwwkk.",
-      ".kggggggggggggk.",
-      "..kdsssssssssk..",
-      "..kdsskssskssk..",
-      "..kdsskssskssk..",
-      "..kdshhhhhhhsk..",
-      "...kdsssssssk..."
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsswksswkssdk.",
+      ".kdssssddssssdk.",
+      "..ksssrrrrsssk..",
+      "...kssssssssk..."
     ],
     "blink": [
-      "....kkkkkkk.....",
-      "...kwwwwwwwk....",
-      "..kwwgwwwgwwk...",
-      "..kwwgwwwgwwk...",
-      ".kwwwwwwwwwwwkk.",
-      ".kggggggggggggk.",
-      "..kdsssssssssk..",
-      "..kdsssssssssk..",
-      "..kdskksskkssk..",
-      "..kdshhhhhhhsk..",
-      "...kdsssssssk..."
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsskksskkssdk.",
+      ".kdssssddssssdk.",
+      "..ksssrrrrsssk..",
+      "...kssssssssk..."
     ],
     "talk": [
-      "....kkkkkkk.....",
-      "...kwwwwwwwk....",
-      "..kwwgwwwgwwk...",
-      "..kwwgwwwgwwk...",
-      ".kwwwwwwwwwwwkk.",
-      ".kggggggggggggk.",
-      "..kdsssssssssk..",
-      "..kdsskssskssk..",
-      "..kdsskssskssk..",
-      "..kdshhhhhhhsk..",
-      "...kdsskkkssk..."
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsswksswkssdk.",
+      ".kdssssddssssdk.",
+      "..kssskwwwkssk..",
+      "...kssskkkssk..."
     ],
     "look": [
-      "....kkkkkkk.....",
-      "...kwwwwwwwk....",
-      "..kwwgwwwgwwk...",
-      "..kwwgwwwgwwk...",
-      ".kwwwwwwwwwwwkk.",
-      ".kggggggggggggk.",
-      "..kdsssssssssk..",
-      "..kdsksssksssk..",
-      "..kdsksssksssk..",
-      "..kdshhhhhhhsk..",
-      "...kdsssssssk..."
+      ".....k.kk.k.....",
+      "....kkjkkjkk....",
+      "....kjkkjkkkk...",
+      "..kttkkkkkkttk..",
+      "..ktsskkkksstk..",
+      "..ktsssssssstk..",
+      "..kshhhsshhhsk..",
+      ".kdsskwsskwssdk.",
+      ".kdssssddssssdk.",
+      "..ksssrrrrsssk..",
+      "...kssssssssk..."
     ]
   },
   "body": {
     "normal": [
-      "..kknnwrrwnnk...",
-      ".knnnnwrrwnnnk..",
-      "knmnnnnwrwnnmnk.",
-      "knmnnnnwrwnnkppk",
-      "knmknnnnwnnkcppk",
-      ".kskmmmmmmmkscpk",
-      "..kkmmmmmmmkkkk."
+      "..kknnnddnnnkk..",
+      ".knnvvnnnnvvnnk.",
+      "knnkvgvnnvgvknnk",
+      "knnkvvvmmvwwknnk",
+      "knnkvvemmevvknnk",
+      "ksskgggmmgggkssk",
+      ".kkkvvvmmvvvkkk."
+    ],
+    "crossed": [
+      "..kknnnddnnnkk..",
+      ".knnvvnnnnvvnnk.",
+      "knnkvgvnnvgvknnk",
+      "knnnvvvmmvwwnnnk",
+      "kmnnnnnnnnssnnmk",
+      ".kmssnnnnnnnnmk.",
+      "..kkvvvmmvvvkk.."
     ],
     "held": [
-      "ksknnnwrrwnnnksk",
-      "knnnnnwrrwnnnnnk",
-      ".kknnnnwrwnnnkk.",
-      "...knnnwrwnnk...",
-      "...knnnnwnnnk...",
-      "...kmmmmmmmmk...",
-      "...kmmmmmmmmk..."
+      "kskknnnddnnnkksk",
+      "knnnvvnnnnvvnnnk",
+      ".knkvgvnnvgvknk.",
+      "..kkvvvmmvwwkk..",
+      "...kvvemmevvk...",
+      "...kgggmmgggk...",
+      "...kvvvmmvvvk..."
     ]
   },
   "legs": {
     "stand": [
-      "...kmmmkkmmmk...",
-      "...kmmk..kmmk...",
-      "...kbbbk.kbbbk..",
+      "...kaaakkaaak...",
+      "...kaak..kaak...",
+      "...kccck.kccck..",
       "...kkkkk.kkkkk.."
     ],
     "step1": [
-      "..kmmmkkkmmmk...",
-      ".kmmmk...kmmmk..",
-      ".kbbbk...kbbbbk.",
+      "..kaaakkkaaak...",
+      ".kaaak...kaaak..",
+      ".kccck...kcccck.",
       ".kkkk.....kkkk.."
     ],
     "step2": [
-      "....kmmmmmmk....",
-      "....kmmkmmk.....",
-      "....kbbbkbbk....",
+      "....kaaaaaak....",
+      "....kaakaak.....",
+      "....kccckcck....",
       "....kkkkkkkk...."
     ],
     "dangle": [
-      "...kmmkkkmmk....",
-      "..kmmk...kmmk...",
-      "..kbbk....kbbk..",
+      "...kaakkkaak....",
+      "..kaak...kaak...",
+      "..kcck....kcck..",
       "...kk......kk..."
     ]
   },
+  "author": "Leo",
   "ownDocks": [23, 29],
   "lines": {
     "work": [

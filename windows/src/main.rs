@@ -34,6 +34,7 @@ const CMD_ICONS: usize = 2;
 const CMD_AUTOSTART: usize = 3;
 const CMD_EXIT: usize = 4;
 const CMD_BOSS: usize = 6;
+const CMD_ABOUT: usize = 7;
 const CMD_MONITOR: usize = 100;
 
 const TITLE: &str = "Dock 实时看板 Live Dock Status";
@@ -277,6 +278,13 @@ pub fn open_menu() {
     show_menu(CONTROLLER.load(Ordering::Relaxed) as HWND);
 }
 
+fn show_about() {
+    let text = format!("{TITLE}\n\n版本 Version: {}\n作者 Author: {}", env!("CARGO_PKG_VERSION"), boss::author());
+    unsafe {
+        MessageBoxW(null_mut(), wide(&text).as_ptr(), wide("关于 About").as_ptr(), MB_ICONINFORMATION | MB_SETFOREGROUND);
+    }
+}
+
 fn show_menu(controller: HWND) {
     let monitors = desktop::monitors();
     let current = chosen(&monitors).map(|m| m.name.clone());
@@ -300,6 +308,7 @@ fn show_menu(controller: HWND) {
         item(menu, check(settings::autostart()), CMD_AUTOSTART, "开机自动启动 Start with Windows");
         item(menu, check(settings::boss()), CMD_BOSS, "显示仓库老板 Show the boss");
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        item(menu, 0, CMD_ABOUT, "关于 About");
         item(menu, 0, CMD_EXIT, "退出 Exit");
 
         let mut at = std::mem::zeroed();
@@ -318,6 +327,10 @@ fn show_menu(controller: HWND) {
             CMD_ICONS => settings::set_avoid_icons(!settings::avoid_icons()),
             CMD_AUTOSTART => settings::set_autostart(!settings::autostart()),
             CMD_BOSS => settings::set_boss(!settings::boss()),
+            CMD_ABOUT => {
+                show_about();
+                return;
+            }
             CMD_EXIT => {
                 DestroyWindow(controller);
                 return;

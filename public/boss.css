@@ -55,3 +55,5 @@ body { position: relative; }
 }
 .boss-menu a:hover, .boss-menu button:hover, .boss-menu a:focus, .boss-menu button:focus { background: #e3e8ee; outline: none; }
 .boss-menu .en { margin-left: 0.5em; font-size: 1.1em; }
+.boss-about { padding: 10px 16px; line-height: 1.7; cursor: default; }
+.boss-about b { margin-left: 0.8em; }

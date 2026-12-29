@@ -18,6 +18,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
   [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
@@ -106,7 +107,12 @@ Assert ([W]::IsWindowVisible($boss) -and $b.L -eq $r.L -and ($b.Rt - $b.L) -lt (
 Save-Screen 'screen-menu'
 $popup = [W]::FindWindowEx($zero, $zero, '#32768', $zero)
 Assert ($popup -ne $zero -and [W]::IsWindowVisible($popup)) '右键没有打开菜单'
-[void][W]::PostMessage([W]::FindWindowEx($zero, $zero, 'BestarDockController', $zero), 0x1F, $zero, $zero); Start-Sleep 1
+# 按两次向上键选中倒数第二项“关于”
+foreach ($key in 0x26, 0x26, 0x0D) { [W]::keybd_event($key, 0, 0, $zero); [W]::keybd_event($key, 0, 2, $zero); Start-Sleep -Milliseconds 200 }
+Start-Sleep 1; Save-Screen 'screen-about'
+$about = [W]::FindWindowEx($zero, $zero, '#32770', [Runtime.InteropServices.Marshal]::StringToHGlobalUni('关于 About'))
+Assert ($about -ne $zero) '没有打开“关于”'
+[void][W]::PostMessage($about, 0x10, $zero, $zero); Start-Sleep 1
 
 $pad = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep 4
 Assert (-not (On-Top)) '老板挡住了别的窗口'
