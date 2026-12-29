@@ -1,0 +1,57 @@
+/* 在看板上闲逛的仓库老板。这一层不挡鼠标，只有人物和菜单能点 */
+body { position: relative; }
+.boss-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.boss-unit { position: absolute; visibility: hidden; width: calc(var(--u) * 10); }
+.boss {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  will-change: transform;
+}
+.boss.is-held { cursor: grabbing; }
+.boss canvas { display: block; }
+.boss-says {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1);
+  background: #fff;
+  color: var(--ink);
+  border: calc(var(--u) * 0.3) solid var(--ink);
+  font-size: calc(var(--u) * 2.3);
+  line-height: 1.15;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.boss-says .en { display: block; }
+.boss-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  padding: 4px 0;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.boss-menu a, .boss-menu button {
+  display: block;
+  width: 100%;
+  padding: 9px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boss-menu a:hover, .boss-menu button:hover, .boss-menu a:focus, .boss-menu button:focus { background: #e3e8ee; outline: none; }
+.boss-menu .en { margin-left: 0.5em; font-size: 1.1em; }

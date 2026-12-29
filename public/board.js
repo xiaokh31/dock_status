@@ -60,7 +60,7 @@
   }
 
   Dock.connect(
-    function (next) { state = next; render(); tick(); },
+    function (next) { state = next; render(); tick(); Boss.update(state); },
     function (online) {
       document.getElementById("offline").hidden = online;
       document.body.classList.toggle("stale", !online);

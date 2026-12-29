@@ -10,4 +10,9 @@ Shows the live dock board on the Windows desktop, behind the icons, like a wallp
 3. 点右下角托盘里的红黄绿图标打开菜单，可以设置开机自动启动、选择屏幕、避开桌面图标，或者退出。
    Click the red-yellow-green tray icon for the menu: start with Windows, choose a display, keep clear of icons, or exit.
 
+**仓库老板 The boss**
+
+看板上有个到处巡视的像素老板，会催大家干活。可以用鼠标拖动；拖到屏幕边缘，他会躲起来只露个头偷看；右键打开和托盘图标一样的菜单，不想看到他就取消“显示仓库老板”。
+A pixel boss patrols the board and nags everyone to work. Drag him around, drop him at a screen edge and he hides and peeks, or right-click him for the tray menu. Untick "Show the boss" to hide him.
+
 支持 64 位 Windows 10 和 11。For 64-bit Windows 10 and 11.

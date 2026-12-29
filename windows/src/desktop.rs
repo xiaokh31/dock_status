@@ -34,7 +34,7 @@ fn ask(window: HWND, message: u32, w: usize, l: isize) -> usize {
 }
 
 /// 所有桌面顶层窗口里，装着图标的那一个，以及图标窗口本身
-fn icon_host() -> Option<(HWND, HWND)> {
+pub fn icon_host() -> Option<(HWND, HWND)> {
     let progman = find(null_mut(), null_mut(), "Progman");
     let mut host = progman;
     while !host.is_null() {
@@ -46,6 +46,13 @@ fn icon_host() -> Option<(HWND, HWND)> {
         host = find(null_mut(), previous, "WorkerW");
     }
     None
+}
+
+/// 是不是桌面本身的窗口
+pub fn is_desktop(window: HWND) -> bool {
+    let mut name = [0u16; 16];
+    let length = unsafe { GetClassNameW(window, name.as_mut_ptr(), name.len() as i32) };
+    matches!(String::from_utf16_lossy(&name[..length as usize]).as_str(), "Progman" | "WorkerW")
 }
 
 /// 资源管理器还没启动好时返回 None，稍后再试

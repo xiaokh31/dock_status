@@ -14,6 +14,8 @@
 - 红灯超过 24 小时（可以改）会显示“超时”。
 - 结束的红灯和黄灯会进入历史记录，保留 7 天后自动删除。
 
+看板上有个闲逛的像素仓库老板，会碎碎念催人干活。可以拖动，拖到屏幕边缘会躲起来只露头偷看，右键（触摸屏长按）有菜单。他只在格子右下角的空白处停留，不会一直挡住文字。
+
 看板地址不设密码，知道地址的人都能看到柜号。
 
 ## 部署到 Cloudflare（免费）
@@ -34,6 +36,7 @@
 - 超时小时数：Cloudflare 后台 **Variables and Secrets** 里的 `OVERDUE_HOURS`，单位是小时，不设就是 24
 - 黄灯的常用选项：`public/update.js` 开头的 `ACTIVITIES`，对应的英文在 `public/common.js` 的 `ENGLISH`
 - 历史筛选的分组：`public/update.js` 开头的 `DOCK_GROUPS`
+- 仓库老板的台词、像素图和点名催的 Dock 范围：`public/boss.json`。网页版推送后就生效，Windows 版要发布新版本
 - Dock 编号：`src/board.ts` 开头的 `FIRST_DOCK` 和 `LAST_DOCK`。它们只在第一次启动时生效，已经在用的话需要另外处理数据。
 
 ## 本地运行

@@ -54,6 +54,15 @@ pub fn set_avoid_icons(on: bool) {
     write(APP, "AvoidIcons", Some(if on { "1" } else { "0" }));
 }
 
+/// 看板上的仓库老板，默认显示
+pub fn boss() -> bool {
+    read(APP, "Boss").as_deref() != Some("0")
+}
+
+pub fn set_boss(on: bool) {
+    write(APP, "Boss", Some(if on { "1" } else { "0" }));
+}
+
 fn command() -> String {
     let path = std::env::current_exe().unwrap_or_default();
     format!("\"{}\"", path.display())

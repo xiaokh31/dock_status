@@ -1,6 +1,7 @@
 //! Dock 实时看板的 Windows 桌面壁纸版：显示在桌面图标后面，托盘图标里有菜单。
 #![windows_subsystem = "windows"]
 
+mod boss;
 mod desktop;
 mod draw;
 mod net;
@@ -32,6 +33,7 @@ const CMD_UPDATE: usize = 1;
 const CMD_ICONS: usize = 2;
 const CMD_AUTOSTART: usize = 3;
 const CMD_EXIT: usize = 4;
+const CMD_BOSS: usize = 6;
 const CMD_MONITOR: usize = 100;
 
 const TITLE: &str = "Dock 实时看板 Live Dock Status";
@@ -95,6 +97,7 @@ fn main() {
         }
         CONTROLLER.store(controller as isize, Ordering::Relaxed);
         add_tray(controller);
+        boss::start();
         refresh();
         SetTimer(controller, TIMER, CHECK_MS, None);
         net::start(|| {
@@ -187,6 +190,10 @@ fn refresh() {
                 InvalidateRect(board, null(), 0);
             }
         }
+        // 移动人物窗口时系统也可能回调，所以先拿出来再还回去
+        let view = APP.with_borrow_mut(|app| app.view.take());
+        boss::update(view.as_ref().filter(|_| settings::boss()).map(|view| (view, &full, &area, &monitor.work)));
+        APP.with_borrow_mut(|app| app.view = app.view.take().or(view));
     }
 
     APP.with_borrow_mut(|app| {
@@ -195,7 +202,7 @@ fn refresh() {
     });
 }
 
-fn same(a: &RECT, b: &RECT) -> bool {
+pub fn same(a: &RECT, b: &RECT) -> bool {
     (a.left, a.top, a.right, a.bottom) == (b.left, b.top, b.right, b.bottom)
 }
 
@@ -265,6 +272,11 @@ fn add_tray(controller: HWND) {
     }
 }
 
+/// 右键点仓库老板，打开和托盘图标一样的菜单
+pub fn open_menu() {
+    show_menu(CONTROLLER.load(Ordering::Relaxed) as HWND);
+}
+
 fn show_menu(controller: HWND) {
     let monitors = desktop::monitors();
     let current = chosen(&monitors).map(|m| m.name.clone());
@@ -286,13 +298,16 @@ fn show_menu(controller: HWND) {
         }
         item(menu, check(settings::avoid_icons()), CMD_ICONS, "避开桌面图标 Keep clear of icons");
         item(menu, check(settings::autostart()), CMD_AUTOSTART, "开机自动启动 Start with Windows");
+        item(menu, check(settings::boss()), CMD_BOSS, "显示仓库老板 Show the boss");
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
         item(menu, 0, CMD_EXIT, "退出 Exit");
 
         let mut at = std::mem::zeroed();
         GetCursorPos(&mut at);
         SetForegroundWindow(controller); // 否则点别处菜单不会消失
+        boss::pause(true);
         let command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, 0, controller, null());
+        boss::pause(false);
         DestroyMenu(menu);
 
         match command as usize {
@@ -302,6 +317,7 @@ fn show_menu(controller: HWND) {
             }
             CMD_ICONS => settings::set_avoid_icons(!settings::avoid_icons()),
             CMD_AUTOSTART => settings::set_autostart(!settings::autostart()),
+            CMD_BOSS => settings::set_boss(!settings::boss()),
             CMD_EXIT => {
                 DestroyWindow(controller);
                 return;
@@ -322,6 +338,7 @@ unsafe extern "system" fn controller_proc(window: HWND, message: u32, w: WPARAM,
             }
         }
         WM_DESTROY => {
+            boss::stop();
             Shell_NotifyIconW(NIM_DELETE, &tray_data(window));
             let (board, layer) = APP.with_borrow_mut(|app| (app.board, app.layer.take()));
             if IsWindow(board) != 0 {
