@@ -63,6 +63,20 @@ pub fn set_boss(on: bool) {
     write(APP, "Boss", Some(if on { "1" } else { "0" }));
 }
 
+/// 自动更新，默认打开。菜单里没有这一项，需要时在注册表里设为 0
+pub fn auto_update() -> bool {
+    read(APP, "AutoUpdate").as_deref() != Some("0")
+}
+
+/// 启动失败、已经退回的版本，不再自动安装
+pub fn skipped_version() -> Option<String> {
+    read(APP, "SkipVersion")
+}
+
+pub fn skip_version(version: &str) {
+    write(APP, "SkipVersion", Some(version));
+}
+
 fn command() -> String {
     let path = std::env::current_exe().unwrap_or_default();
     format!("\"{}\"", path.display())
